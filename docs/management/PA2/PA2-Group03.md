@@ -22,26 +22,22 @@
   - [5. Product Features](#5-product-features)
   - [6. Non-Functional Requirements](#6-non-functional-requirements)
 - [C - Spec Kit Initialization](#c---spec-kit-initialization)
+  - [Team Member Spec Kit Training Logs & Evidence](#team-member-spec-kit-training-logs--evidence)
 - [D - AI Usage Report and Weekly Report](#d---ai-usage-report-and-weekly-report)
   - [1. Jira Task Management Evidence (Sprint 2)](#1-jira-task-management-evidence-sprint-2)
   - [2. AI Usage Report](#2-ai-usage-report)
-  - [3. Weekly Scrum Meetings & Retrospective](#3-weekly-scrum-meetings--retrospective)
 
 ---
 
 ## A - Project Plan
 
-**Performed by:** Phạm Nguyễn Thanh Tùng | **Reviewed by:** Trần Quang Minh, Phan Ngọc Duy | **Edited by:** Phạm Nguyễn Thanh Tùng, Nguyễn Minh Hoàng, Phạm Lâm Quyền
+**Performed by:** Phạm Nguyễn Thanh Tùng | **Reviewed by:** Trần Quang Minh, Phan Ngọc Duy | **Edited by:** Phạm Nguyễn Thanh Tùng
 
 ### 1. Introduction
 
-SnapBooth is an event-tailored, browser-based digital photobooth and collaborative album platform engineered for modern gatherings such as weddings, birthday celebrations, corporate events, and university festivals. Traditional event photography solutions often suffer from steep friction: physical photobooth kiosks require costly equipment and physical queues, while conventional digital photo aggregators fail to capture the playful, spontaneous aesthetic of instant photobooth strips and personalized sticker decorations.
+SnapBooth is a lightweight, browser-based digital photobooth and collaborative album platform designed for events such as weddings, birthday parties, and corporate gatherings. By eliminating the high costs and physical queues of traditional photobooth kiosks, SnapBooth allows attendees to simply scan an event QR code, capture multi-shot photo strips directly in their mobile browser, personalize them with stickers, frames, and an intent-driven **AI Concept Advisor**, and instantly sync their captures to a shared, host-moderated live event gallery.
 
-SnapBooth bridges this gap by delivering a lightweight, zero-installation web application accessible directly through modern mobile, tablet, and desktop web browsers. By simply scanning a dynamically generated event QR code, attendees join an active event session in seconds, access an in-browser camera studio equipped with automated countdown and burst capture capabilities, decorate their snapshots with custom frames, filters, and interactive stickers on a canvas editor, and instantly contribute high-resolution strips to a centralized, host-moderated live event gallery.
-
-To overcome creative indecision ("design paralysis") during fast-paced events, SnapBooth integrates an **AI Concept Advisor** powered by a single-shot intent extraction pipeline (via the Groq API) coupled with an in-house backend scoring engine, providing prompt-driven theme, frame, and sticker recommendations without costly multi-turn conversational overhead.
-
-This Project Plan serves as the foundational engineering roadmap for SnapBooth across the entire semester. Adopting the Scrum agile methodology, the document outlines project goals, scope boundaries, technical assumptions, team structure, risk management protocols, a multi-stage software build strategy, and detailed sprint schedules mapping directly to course milestones (PA1 through PA5).
+Adopting the Scrum agile methodology, this Project Plan establishes the engineering roadmap for the semester. It outlines project goals, functional scope, technical constraints, team roles, risk mitigations, a phased build strategy, and sprint schedules aligned with course milestones (PA1 through PA5).
 
 ---
 
@@ -83,22 +79,28 @@ The project scope encompasses 10 functional groups alongside the AI feature, str
 
 #### 2.3. Deliverables
 
-Across the 5 academic sprint cycles, the team will produce and submit the following official project deliverables:
+Project deliverables are systematically organized across the 5 Scrum Sprints (corresponding to course assignments PA1 through PA5). Each deliverable is produced in Markdown format, with diagrams modeled in Mermaid syntax, accompanied by PDF conversions, version-controlled source code, and recorded video/live demonstrations.
 
-| Deliverable ID | Deliverable Title | Associated Sprint | Description |
-|---|---|---|---|
-| **DEL-01** | Project Proposal & Survey | Sprint 1 (PA1) | Core concept proposal, market analysis of existing apps (PhotoXinhh, Kululu), team contract, and development tool setup. |
-| **DEL-02** | Initial Project Plan | Sprint 2 (PA2) | Project organization, risk analysis, Scrum schedule, build roadmap, and detailed Sprint 2 task allocation. |
-| **DEL-03** | Initial Vision Document | Sprint 2 (PA2) | Problem positioning statements, stakeholder profiles, refined feature specifications, and non-functional requirements. |
-| **DEL-04** | Spec Kit Setup & Training | Sprint 2 (PA2) | Repository initialization with Spec Kit, generation of `constitution.md`, and recorded team training logs. |
-| **DEL-05** | Revised Plan & Vision | Sprint 3 (PA3) | Updated planning and vision artifacts addressing teaching assistant (TA) feedback, accompanied by a cumulative `Changes.md`. |
-| **DEL-06** | Use-Case Model & Specs | Sprint 3 (PA3) | Comprehensive Mermaid use-case diagrams, formal use-case specifications (preconditions, basic/alternative flows, postconditions), and UI prototypes for each use case. |
-| **DEL-07** | Spec Kit FG1 Implementation | Sprint 3 (PA3) | Full-stack end-to-end implementation of 1 functional group (Camera Capture & Core Session Access), source code, and narrated video demonstration. |
-| **DEL-08** | Architecture & Deployment Design | Sprint 4 (PA4) | C4 Model architecture diagrams (Level 1 System Context, Level 2 Container, Level 3 Component) and Deployment infrastructure mapping in Mermaid format. |
-| **DEL-09** | Spec Kit FG2 & FG3 Implementation | Sprint 4 (PA4) | Full-stack implementation of 2 additional functional groups (Photo Canvas Editor and Event Album / Photo Wall) driven by Spec Kit, with video demo. |
-| **DEL-10** | Test Plan & Functional Test Cases | Sprint 5 (PA5) | Comprehensive test plan, at least 50 detailed functional test cases across 5 use cases (including AI validation), and defect bug reports. |
-| **DEL-11** | Final Integrated Product & Live Demo | Sprint 5 (PA5) | Fully functional SnapBooth release featuring all 10 functional groups and AI advisor; 15-minute live oral team demonstration. |
-| **DEL-12** | Reflective Report & Final Archive | Sprint 5 (PA5) | Team retrospective, Spec Kit evaluation, AI tool impact reflection, SDLC feedback, and consolidated project archive (`PA5-Group03.zip`). |
+The master schedule of official project deliverables is summarized below:
+
+| Deliverable ID | Deliverable Title | Associated Sprint | Format / Artifacts | Description & Acceptance Criteria |
+|---|---|:---:|---|---|
+| **DEL-01** | Project Proposal & Survey | Sprint 1 (PA1) | Markdown (`PA1-Group03.md`), PDF | Problem identification, market survey comparing SnapBooth against PhotoXinhh and Kululu, team working contract, and development toolchain setup. |
+| **DEL-02** | Initial Project Plan | Sprint 2 (PA2) | Markdown (`PA2-Group03.md`), PDF | Foundational engineering plan detailing team roles, 5-point risk management protocol, Scrum sprint structure, software build plan, and Sprint 2/3 task allocations. |
+| **DEL-03** | Initial Vision Document | Sprint 2 (PA2) | Markdown (`PA2-Group03.md`), PDF | Problem and product positioning statements, stakeholder/user profiles, 10 detailed functional group specifications with Mermaid workflows, and quantifiable NFRs. |
+| **DEL-04** | Spec Kit Setup & Training | Sprint 2 (PA2) | Markdown, `.specify/`, Screenshot Logs | Setup of GitHub Spec Kit repository structure, generation of `constitution.md`, and individual training logs with Q&A completions for all 5 team members. |
+| **DEL-05** | Sprint 2 Governance & AI Report | Sprint 2 (PA2) | Markdown (`weekly_report.md`), PDF | Minutes for Sprint Planning, 2 Weekly Scrum standups, Sprint Review & Retrospective, active Jira board/backlog screenshots, and transparent AI tool interaction logs. |
+| **DEL-06** | Revised Plan & Vision | Sprint 3 (PA3) | Markdown, PDF, `Changes.md` | Refined Project Plan and Vision Document incorporating teaching assistant (TA) feedback from PA2, accompanied by a mandatory cumulative `Changes.md` file. |
+| **DEL-07** | Use-Case Model & Specifications | Sprint 3 (PA3) | Markdown, Mermaid, UI Mockups | Comprehensive system Use-Case diagrams in Mermaid covering all functional groups, formal specifications (preconditions, basic/alternative flows, postconditions), and UI prototypes for each use case. |
+| **DEL-08** | Functional Group 1 Implementation | Sprint 3 (PA3) | Source Code, Spec Kit files, YouTube Link | End-to-end full-stack implementation (UI, API/logic, database persistence) of 1 functional group driven by Spec Kit, accompanied by a narrated video demonstration on YouTube. |
+| **DEL-09** | Sprint 3 Governance & AI Report | Sprint 3 (PA3) | Markdown, PDF, Jira Logs | Complete Scrum ceremony logs for Sprint 3, Jira sprint burndown/completion evidence, and AI assistance records. |
+| **DEL-10** | Revised Use-Case Specifications | Sprint 4 (PA4) | Markdown, PDF, `Changes.md` | Updated use-case specifications addressing PA3 TA feedback, aligned with implemented features and documented in `Changes.md`. |
+| **DEL-11** | Software Architecture & Deployment | Sprint 4 (PA4) | Markdown, Mermaid Diagrams | C4 Model architecture diagrams (Level 1 System Context, Level 2 Container, Level 3 Component) and Deployment Infrastructure diagram in Mermaid with tech stack descriptions. |
+| **DEL-12** | Functional Groups 2 & 3 Implementation | Sprint 4 (PA4) | Source Code, Spec Kit files, Generated Tests, YouTube Link | Full-stack end-to-end implementation of 2 additional functional groups following Spec Kit, including generated test cases and a narrated video demonstration on YouTube. |
+| **DEL-13** | Sprint 4 Governance & AI Report | Sprint 4 (PA4) | Markdown, PDF, Jira Logs | Scrum meeting minutes for Sprint 4, Jira sprint progress tracking, and AI usage documentation. |
+| **DEL-14** | Test Plan & Functional Test Suite | Sprint 5 (PA5) | Markdown, PDF, Test Logs | Formal test plan and at least 50 detailed functional test cases across 5 use cases (including AI validation), test execution logs, and defect bug reports. |
+| **DEL-15** | Final Integrated Product & Live Demo | Sprint 5 (PA5) | Working Software, Live Oral Demo | Fully functional SnapBooth release delivering all 10 functional groups and AI advisor; 15-minute live oral team demonstration showcasing key user journeys. |
+| **DEL-16** | Reflective Report & Final Archive | Sprint 5 (PA5) | Markdown, PDF, `PA5-Group03.zip` | Team retrospective, Spec Kit evaluation, AI tool impact analysis, course SDLC feedback, individual reflections, and consolidated project archive containing all PA documents and complete source code. |
 
 #### 2.4. Project Assumptions and Dependencies
 
@@ -201,93 +203,65 @@ The SnapBooth engineering lifecycle is organized strictly under the **Scrum Agil
 
 ---
 
-#### 4.1. Detailed Tasks for Upcoming Sprint: Sprint 2 (PA2)
+#### 4.1. Detailed Tasks for Upcoming Sprint: Sprint 3 (PA3)
 
-**Sprint 2 Duration:** October 27, 2026 – November 10, 2026\
-**Sprint Goal:** Finalize the formal Project Plan and Vision Document, complete Spec Kit initialization inside the repository, conduct team-wide Spec Kit training, configure Jira boards, and execute initial frontend/backend architecture spikes.
+**Sprint 3 Duration:** November 08, 2026 – November 25, 2026\
+*(Note: As planned in the team's engineering roadmap, initial coding work items span from the final days of Sprint 2 directly into the first week of Sprint 3 to accelerate implementation.)*
 
-In accordance with course guidelines, all project activities—including report writing, tooling configuration, coding spikes, and self-training—are logged as valid tasks. Each task is performed by one designated member and reviewed by another member:
+**Sprint Goal:**
+- Implement foundational frontend user interfaces: Landing Page, Login Page, Registration Page, and Forgot Password Page.
+- Implement core backend domain services: Account Authentication middleware, Photobooth Session & Event Management, and Sticker & Asset Management.
+- Execute Spec Kit specification workflows, construct detailed Use-Case specifications, and design interactive Figma UI prototypes for PA3.
 
-| Task Key | Task Summary | Type | Performed By | Reviewed By | Start Date | Due Date | Estimated Effort | Description & Deliverable |
-|---|---|:---:|---|---|:---:|:---:|:---:|---|
-| **SB-11** | Draft Section A: Project Plan | Documentation | Phạm Nguyễn Thanh Tùng | Trần Quang Minh | 2026-10-27 | 2026-11-02 | 10h | Author full project plan covering project overview, team RACI, risk management, Scrum schedule, build plan, and task breakdowns in Markdown. |
-| **SB-12** | Review & Refine Section A Plan | Documentation / Review | Trần Quang Minh | Phạm Nguyễn Thanh Tùng | 2026-11-02 | 2026-11-04 | 4h | Cross-review Project Plan for consistency with Jira sprint board, verify risk contingencies, and refine formatting. |
-| **SB-13** | Draft Section B: Vision Document Core | Documentation | Phan Ngọc Duy | Phạm Lâm Quyền | 2026-10-28 | 2026-11-03 | 10h | Formulate formal Problem Statement and Product Positioning tables, define stakeholder summaries, user personas, and target environments. |
-| **SB-14** | Detail Vision Features & User Workflows | Documentation | Nguyễn Minh Hoàng | Phan Ngọc Duy | 2026-10-30 | 2026-11-05 | 8h | Expand 10 functional groups with 3–5 sentence rationales, and design representative Mermaid workflow diagrams for guest capture and host moderation. |
-| **SB-15** | Define Non-Functional Requirements | Documentation | Phạm Lâm Quyền | Trần Quang Minh | 2026-11-01 | 2026-11-06 | 6h | Specify quantifiable performance, security, availability, and usability criteria (e.g., page load < 2s, camera init < 1.5s, 100 concurrent guests). |
-| **SB-16** | Consolidate & Review Section B Vision | Documentation / Review | Trần Quang Minh | Nguyễn Minh Hoàng | 2026-11-05 | 2026-11-07 | 4h | Conduct end-to-end review of Vision Document to ensure alignment with PA1 proposal and system scope. |
-| **SB-17** | Initialize Spec Kit & Generate Constitution | Tooling / Dev | Phạm Lâm Quyền | Phan Ngọc Duy | 2026-10-27 | 2026-10-31 | 6h | Execute Spec Kit setup commands in the repository, configure templates, and generate the foundational `constitution.md` file. |
-| **SB-18** | Complete Spec Kit Self-Training (Team) | Self-Training | All Members (Lead: Tùng) | Phạm Nguyễn Thanh Tùng | 2026-10-28 | 2026-11-04 | 15h (3h/ea) | Every member completes official Spec Kit video tutorials, records screenshot evidence, and writes individual training summaries. |
-| **SB-19** | Compile Section C Spec Kit Report | Documentation | Phạm Lâm Quyền | Phạm Nguyễn Thanh Tùng | 2026-11-04 | 2026-11-07 | 5h | Assemble training completion logs, screenshots, and initialization outputs into Section C Markdown. |
-| **SB-20** | Technical Spike: WebRTC Camera Permissions | Coding Spike | Trần Quang Minh | Nguyễn Minh Hoàng | 2026-11-02 | 2026-11-07 | 8h | Prototype HTML5 `getUserMedia` camera constraints, aspect ratio handling, and mirror toggle across desktop and mobile browsers. |
-| **SB-21** | Technical Spike: Groq API Single-Shot Extraction | Coding Spike | Phan Ngọc Duy | Phạm Lâm Quyền | 2026-11-03 | 2026-11-08 | 8h | Test lightweight prompt-to-JSON extraction of aesthetic tags using Groq API SDK, benchmarking latency and token consumption. |
-| **SB-22** | Configure Jira Sprint 2 Board & Metrics | Project Mgmt | Phạm Nguyễn Thanh Tùng | Trần Quang Minh | 2026-10-27 | 2026-10-29 | 3h | Set up Sprint 2 board on Atlassian Jira, create issues SB-11 through SB-26, assign estimations and strict due dates. |
-| **SB-23** | Conduct Sprint Planning & Daily Standups | Process / Mgmt | Phạm Nguyễn Thanh Tùng | All Members | 2026-10-27 | 2026-11-08 | 5h | Facilitate Sprint 2 planning meeting and two weekly standup sessions; document minutes, task transitions, and blocker resolutions. |
-| **SB-24** | Author Section D: AI Usage & Weekly Report | Documentation | Nguyễn Minh Hoàng | Phạm Lâm Quyền | 2026-11-06 | 2026-11-09 | 6h | Log all AI tool interactions (Copilot, Cursor, Gemini) used during Sprint 2 and transcribe weekly meeting records into Section D. |
-| **SB-25** | Sprint 2 Review, Retrospective & Package | Process / Mgmt | Phạm Nguyễn Thanh Tùng | All Members | 2026-11-09 | 2026-11-10 | 4h | Hold Sprint 2 retrospective meeting, convert Markdown reports to PDF, export Git commit logs, and compile `PA2-Group03.zip`. |
+In accordance with course guidelines, all project activities—including coding implementation, tooling configuration, and reviews—are logged as valid tasks. Each task is performed by one designated member and reviewed by another member:
+
+| Task Key | Task Summary | Performed By | Reviewed By | Due Date |
+|---|---|---|---|:---:|
+| **SB-58** | [Code][FE] Tạo Landing Page | Trần Quang Minh | Nguyễn Minh Hoàng | 2026-11-08 |
+| **SB-59** | [Code][FE] Tạo Log In Page | Trần Quang Minh | Nguyễn Minh Hoàng | 2026-11-08 |
+| **SB-60** | [Code][FE] Tạo Register Page | Trần Quang Minh | Nguyễn Minh Hoàng | 2026-11-08 |
+| **SB-61** | [Code][FE] Tạo Forgot Password Page | Trần Quang Minh | Nguyễn Minh Hoàng | 2026-11-08 |
+| **SB-62** | [Code][BE] Account Authentication | Phạm Nguyễn Thanh Tùng | Phạm Lâm Quyền | 2026-11-10 |
+| **SB-63** | [Code][BE] Photobooth Session & Event Management | Phạm Nguyễn Thanh Tùng | Phạm Lâm Quyền | 2026-11-10 |
+| **SB-64** | [Code][BE] Sticker & Asset Management | Phan Ngọc Duy | Phạm Lâm Quyền | 2026-11-10 |
+
+##### Sprint 2 (PA2) Completed Foundation Tasks:
+
+Prior to transitioning into Sprint 3, the team successfully executed all foundational Sprint 2 planning, vision documentation, and Spec Kit initialization tasks:
+
+| Task Key | Task Summary | Performed By | Reviewed By | Due Date |
+|---|---|---|---|:---:|
+| **SB-22** | Write intro, overview, assumptions | Phạm Nguyễn Thanh Tùng | Trần Quang Minh, Phan Ngọc Duy | 2026-11-01 |
+| **SB-23** | Write Risk Management | Phạm Nguyễn Thanh Tùng | Trần Quang Minh, Phan Ngọc Duy | 2026-11-01 |
+| **SB-24** | Write scrum structure and build plan | Phạm Nguyễn Thanh Tùng | Trần Quang Minh, Phan Ngọc Duy | 2026-11-01 |
+| **SB-25** | Write problem and product position | Phạm Lâm Quyền | Phạm Nguyễn Thanh Tùng | 2026-11-01 |
+| **SB-26** | Write stakeholders and competition | Phạm Lâm Quyền | Phạm Nguyễn Thanh Tùng | 2026-11-01 |
+| **SB-27** | Write product features | Phan Ngọc Duy | Phạm Nguyễn Thanh Tùng | 2026-11-01 |
+| **SB-28** | Draw workflow diagram | Trần Quang Minh | Phạm Nguyễn Thanh Tùng | 2026-11-01 |
+| **SB-29** | Write Non-functional Requirements | Nguyễn Minh Hoàng | Phạm Nguyễn Thanh Tùng | 2026-11-01 |
+| **SB-31** | Learn Speckit | Every member | Phạm Nguyễn Thanh Tùng | 2026-11-02 |
 
 ---
 
 #### 4.2. Planned Tasks for Later Sprints
 
-For subsequent sprints, the team has outlined the planned tasks and work packages to be assigned at the start of each corresponding sprint:
+In accordance with official PA2-2026 guidelines (*"In this PA2-2026, the project plan is NOT required to be fully complete. Your team should provide all relevant information available at this stage. The plan will be revised in PA3-2026."*), the project plan currently focuses exclusively on the available and committed work items spanning from the final days of Sprint 2 into the first week of Sprint 3 (`SB-58` through `SB-64` detailed in Section 4.1).
 
-##### Sprint 3 (PA3): Specifications, Prototyping & First Functional Group Implementation
-*Estimated Timeline: November 11, 2026 – November 25, 2026*
-- **SB-301 (Doc):** Review TA feedback on PA2 Project Plan and Vision Document; author comprehensive `Changes.md` log.
-- **SB-302 (Doc):** Update and refine Project Plan and Vision Document to 2nd submission status.
-- **SB-303 (Design):** Construct comprehensive system Use-Case Model in Mermaid covering all 10 functional groups and user roles.
-- **SB-304 (Design):** Draft formal Use-Case Specifications for Core Flows (Guest Join, Camera Capture, Canvas Editor, Album Sharing, Admin Moderation).
-- **SB-305 (UI/UX):** Design interactive UI prototypes (Figma / v0) for all specified use-case flows and embed prototype screens into specifications.
-- **SB-306 (Spec Kit):** Create Spec Kit specifications, execution plans, and task breakdowns for Functional Group 4 (Camera Capture & Session Join).
-- **SB-307 (Frontend):** Implement live camera viewport component, countdown timer overlay, mirror mode, and burst capture buffer.
-- **SB-308 (Backend):** Implement Session Join API, ephemeral guest authentication, and temporary photo capture upload endpoint.
-- **SB-309 (Integration):** Full-stack integration of end-to-end capture flow from QR scan to multi-shot capture completion.
-- **SB-310 (Media):** Record, narrate, and publish video demonstration showcasing working FG4 functionality on YouTube.
-- **SB-311 (Process):** Manage Sprint 3 Jira board, facilitate Scrum ceremonies, maintain AI usage log, and compile weekly meeting records.
-
-##### Sprint 4 (PA4): Architecture, Deployment Design & Expanded Implementation
-*Estimated Timeline: November 26, 2026 – December 10, 2026*
-- **SB-401 (Doc):** Address TA feedback on PA3 Use-Case Specifications; document updates in cumulative `Changes.md`.
-- **SB-402 (Architecture):** Formulate System Tech Stack definition and construct C4 Level 1 System Context Diagram with written narrative.
-- **SB-403 (Architecture):** Develop C4 Level 2 Container Diagram delineating Web Client, Backend API, PostgreSQL DB, and Cloud Storage.
-- **SB-404 (Architecture):** Develop C4 Level 3 Component Diagrams for Frontend Container (Editor Engine) and Backend Container (Session & Asset Services).
-- **SB-405 (DevOps):** Design Deployment Diagram mapping containers to cloud infrastructure (Vercel, Render, Supabase, Groq).
-- **SB-406 (Spec Kit):** Execute Spec Kit workflows for Functional Group 6 (Photo Editor Canvas) and Functional Group 8 (Event Album & Live Wall).
-- **SB-407 (Frontend):** Build Fabric.js interactive canvas editor: sticker drag/resize/rotate, frame overlay, typography, and color grading filters.
-- **SB-408 (Frontend):** Implement Live Photo Wall masonry gallery, slideshow mode with auto-scroll, and photo detail modal.
-- **SB-409 (Backend):** Build Asset Library metadata querying service and Host Moderation APIs (photo approval, deletion, download aggregation).
-- **SB-410 (Integration):** Integrate canvas export with album submission pipeline; include auto-generated Spec Kit test cases.
-- **SB-411 (Media):** Record, narrate, and submit video demonstration for newly implemented functional groups FG6 and FG8.
-- **SB-412 (Process):** Track Sprint 4 Jira metrics, execute Scrum meetings, log AI tool interactions, and compile submission package.
-
-##### Sprint 5 (PA5): Quality Assurance, AI Finalization, System Hardening & Live Demo
-*Estimated Timeline: December 11, 2026 – December 25, 2026*
-- **SB-501 (QA):** Formulate comprehensive System Test Plan detailing test objectives, scope, environment, and entry/exit criteria.
-- **SB-502 (QA):** Design at least 50 functional test cases across 5 selected use cases, including edge cases and AI Concept Advisor validation.
-- **SB-503 (QA):** Review and refine all test cases previously generated by Spec Kit across Sprints 3 and 4.
-- **SB-504 (QA):** Execute manual and automated test suites; record pass/fail results, logs, and screenshots.
-- **SB-505 (QA):** Log all discovered defects into formal Bug Reports linked to corresponding test cases; verify bug fixes.
-- **SB-506 (Dev/AI):** Finalize AI Concept Advisor: connect frontend natural language prompt bar to Groq backend extraction and scoring engine.
-- **SB-507 (Dev):** Complete remaining functional groups: FG7 (Custom Asset Uploads), FG9 (Social Sharing & ZIP Export), FG10 (Admin Oversight).
-- **SB-508 (Doc):** Author final Reflective Report (team retrospective, Spec Kit evaluation, AI tool reflections, and constructive SDLC feedback).
-- **SB-509 (Audit):** Review and update all previous project documents (PA1 through PA5) to ensure full consistency with final codebase.
-- **SB-510 (Demo):** Conduct dry-run rehearsals for the 15-minute live oral software demonstration involving all 5 team members.
-- **SB-511 (Delivery):** Final release packaging, repository git log verification, and submission of `PA5-Group03.zip`.
+Detailed task assignments and work packages for the remainder of Sprint 3, as well as for later sprints (Sprint 4 and Sprint 5), will be systematically planned, updated, and submitted in **PA3-2026** after receiving formal teaching assistant (TA) review and feedback.
 
 ---
 
 #### 4.3. Build and Release Plan
 
-To guarantee progressive integration and prevent last-minute deployment catastrophes, the team will produce **5 formal software builds** across the 5 sprints, culminating in the production release demonstrated at the end of the semester:
+In alignment with course instructions, the team specifies the software build plan covering all relevant information available at this stage, up to the first week of Sprint 3. Subsequent build milestones will be revised in PA3-2026:
 
 | Build Version | Release Milestone | Target Date | Target Features & Functional Scope | Testing & Quality Gate Focus |
 |---|---|:---:|---|---|
-| **Build v0.1** | Repository Scaffold | Sprint 1 (2026-10-25) | Monorepo structure, development environment setup, base `.gitignore`, and documentation hierarchy. | Toolchain verification, linter/formatter execution, clean repository clone check. |
-| **Build v0.2** | Spec Kit Workspace Alpha | Sprint 2 (2026-11-09) | Spec Kit integration, project constitution, initial camera capture spike, Groq API extraction testbed. | Spec Kit template verification, cross-browser WebRTC camera access validation. |
-| **Build v0.3** | Functional Core Alpha | Sprint 3 (2026-11-23) | **FG4 (Camera Capture)** & **FG3 (Guest Join):** QR-based session onboarding, live preview, countdown, burst capture, retake flow. | Device compatibility testing (iOS/Android browsers), camera stream stability, API contract validation. |
-| **Build v0.4** | Creative Suite Beta | Sprint 4 (2026-12-08) | **FG6 (Photo Editor)** & **FG8 (Event Album):** Interactive canvas decoration, sticker/frame layers, live photo wall, host moderation. | Multi-touch gesture responsiveness, canvas rendering fidelity, WebSocket live album sync, load testing on album grid. |
-| **Build v1.0** | Final Production Release | Sprint 5 (2026-12-22) | **All 10 Functional Groups + AI Concept Advisor:** Full end-to-end workflow, prompt-driven recommendations, ZIP downloads, admin suite. | Execution of 50+ formal test cases, regression testing, bug remediation verification, live demo rehearsal validation. |
+| **Build v0.1** | Repository Scaffold | Sprint 1 (2026-10-25) | Monorepo structure, development environment setup, base `.gitignore`, and initial documentation hierarchy. | Toolchain verification, linter/formatter execution, clean repository clone check. |
+| **Build v0.2** | Spec Kit Workspace & Foundation | Sprint 2 (2026-11-09) | Spec Kit integration, project constitution (`constitution.md`), Jira backlog configuration, and architecture spikes. | Spec Kit template verification, cross-browser WebRTC camera access validation, team training sign-off. |
+| **Build v0.3** | Core Feature Integration | Sprint 3 (First Week: 2026-11-10) | **Initial Application Modules (`SB-58`–`SB-64`):** Frontend Landing, Login, Register, Forgot Password pages, and Backend Authentication, Session Management, and Asset Services. | Component rendering validation, API endpoint contract tests, guest/host authentication flow verification. |
+
+*Note: In accordance with PA2-2026 instructions, build specifications for later sprints (Sprint 4 and Sprint 5) are not finalized at this stage and will be formally incorporated into the revised Project Plan in PA3-2026.*
 
 ---
 
@@ -589,7 +563,6 @@ flowchart TD
     class A1,A2,A3 optional
     class M4 wait
 ```
-
 ##### Diagram 2: Guest Photo Creation & Real-Time Sync Sequence
 
 ```mermaid
@@ -756,85 +729,85 @@ This section defines the quality attributes and constraints that SnapBooth must 
 
 ## C - Spec Kit Initialization
 
-*(This section will contain the evidence of Spec Kit initialization, including the generated `constitution.md`, initialization artifacts under `/src`, and team training logs with completion screenshots.)*
+**Performed by:** All members | **Reviewed by:** Phạm Nguyễn Thanh Tùng | **Edited by:** Phạm Nguyễn Thanh Tùng
+
+### Team Member Spec Kit Training Logs & Evidence
+
+#### 1. Phạm Nguyễn Thanh Tùng (Project Manager / Full-Stack)
+
+![Spec Kit Training Evidence - Phạm Nguyễn Thanh Tùng](./images/speckit_Tung.png)
+
+---
+
+#### 2. Trần Quang Minh (Frontend Lead)
+
+![Spec Kit Training Evidence - Trần Quang Minh](./images/speckit_Minh.png)
+
+---
+
+#### 3. Phạm Lâm Quyền (Backend Developer)
+
+![Spec Kit Training Evidence - Phạm Lâm Quyền](./images/speckit_Quyen.png)
+
+---
+
+#### 4. Phan Ngọc Duy (Backend Lead & AI Specialist)
+
+![Spec Kit Training Evidence - Phan Ngọc Duy](./images/speckit_Duy.png)
+
+---
+
+#### 5. Nguyễn Minh Hoàng (Full-Stack Developer)
+
+![Spec Kit Training Evidence - Nguyễn Minh Hoàng (Part 1)](./images/speckit_Hoang1.png)
+
+![Spec Kit Training Evidence - Nguyễn Minh Hoàng (Part 2)](./images/speckit_Hoang2.png)
 
 ---
 
 ## D - AI Usage Report and Weekly Report
 
-**Performed by:** Nguyễn Minh Hoàng, Phạm Nguyễn Thanh Tùng | **Reviewed by:** Phạm Lâm Quyền | **Edited by:** Nguyễn Minh Hoàng, Phạm Nguyễn Thanh Tùng
+**Performed by:** Phạm Nguyễn Thanh Tùng | **Reviewed by:** Phan Ngọc Duy | **Edited by:** Phạm Nguyễn Thanh Tùng
 
 ### 1. Jira Task Management Evidence (Sprint 2)
 
 All project activities for Sprint 2 (PA2)—encompassing project planning, vision document drafting, risk management, non-functional requirements specification, Spec Kit initialization & training, and architecture spikes—were tracked dynamically on our team's Atlassian Jira Scrum Board at [phamlamquyen1707.atlassian.net](https://phamlamquyen1707.atlassian.net).
 
-Each task is defined with an explicit single assignee, a designated peer reviewer, story point estimation, start date, and deadline.
-
 #### 1.1. Jira Scrum Board (Sprint 2)
 
-![Jira Scrum Board - Sprint 2](./image.png)
+![Jira Scrum Board - Sprint 2](./images/jira_board.png)
 
-*Figure 1. SnapBooth Sprint 2 Active Scrum Board showing task distribution across To Do, In Progress, and Done.*
+*Figure 6. SnapBooth Sprint 2 Active Scrum Board showing task distribution across To Do, In Progress, and Done.*
 
-#### 1.2. Jira Product Backlog (Sprint 2)
+#### 1.2. Jira Product Backlog - Sprint 2 Completed Tasks
 
-![Jira Product Backlog - Sprint 2](./image1.png)
+![Jira Product Backlog - Sprint 2 (Part 1)](./images/jira_backlog1.png)
 
-*Figure 2. SnapBooth Sprint 2 Backlog showing task breakdown (SB-11 to SB-25), assignees, and sprint status.*
+*Figure 7. SnapBooth Sprint 2 Backlog showing completion of foundational documentation, vision drafting, and Spec Kit setup tasks.*
+
+#### 1.3. Jira Product Backlog - Sprint 2 Wrap-up & Sprint 3 Coding Kickoff
+
+![Jira Product Backlog - Sprint 2 (Part 2)](./images/jira_backlog2.png)
+
+*Figure 8. SnapBooth Sprint 2 Backlog showing planning items, review milestones, and upcoming Sprint 3 kickoff tasks (SB-58 to SB-64).*
 
 ---
 
 ### 2. AI Usage Report
 
-In accordance with course guidelines, the team actively leveraged educational AI coding and writing assistants (including GitHub Copilot, Cursor, and Google Antigravity / Gemini CLI) to support brainstorming, boilerplate generation, and Markdown structuring during Sprint 2. All AI outputs were rigorously reviewed, edited, and verified by human team members.
+##### Evidence 1: Repository Structure Analysis & Spec Kit Setup Guidance
+- **User / Member:** Phạm Nguyễn Thanh Tùng (Project Manager)
+- **Usage:** AI was used to help set up specify structure and constitution.md
 
-| Date | Tool Used | Purpose / Context | Prompt Summary | Output Assessment & Human Modification | Team Member |
-|---|---|---|---|---|---|
-| **2026-10-27** | Antigravity (Gemini) | Section A Project Plan outline & Scrum schedule | "Draft initial structure for PA2 project plan based on PA1 proposal and Scrum guidelines" | Provided standard Scrum outline. Team manually customized sprint dates, member RACI matrix, and 5 risk items. | Phạm Nguyễn Thanh Tùng |
-| **2026-10-28** | Cursor | Vision Document Problem & Position statements | "Generate 4-part Problem Statement and 6-part Product Position tables for SnapBooth" | Generated base tables. Team refined the differentiation against Kululu and PhotoXinhh. | Phạm Lâm Quyền |
-| **2026-10-29** | GitHub Copilot | Non-Functional Requirements formulation | "Formulate quantifiable performance and security requirements for a web photobooth" | Provided draft NFRs. Team refined page load times (< 3-5s), 30 concurrent users, and Cloudinary upload limits. | Nguyễn Minh Hoàng |
-| **2026-10-30** | Antigravity | Workflow diagram generation | "Create Mermaid flowchart for guest photobooth capture and sequence diagram for moderation" | Produced valid Mermaid diagrams. Team audited and corrected decision nodes and visibility rules. | Phan Ngọc Duy |
-| **2026-11-01** | Cursor | Project Constitution formatting | "Format project constitution including FastAPI backend and React Vite frontend standards" | Generated initial rules. Team updated with specific browser constraints (iOS Safari video flags, canvas tainting, Wake Lock API). | Trần Quang Minh |
+
+![AI Usage - Repository Structure Analysis & Spec Kit Setup](./images/AI_Tung1.png)
 
 ---
 
-### 3. Weekly Scrum Meetings & Retrospective
+##### Evidence 2: Scrum Meeting Status Reports Synchronization
+- **User / Member:** Phạm Nguyễn Thanh Tùng (Project Manager)
+- **Usage:** AI was used to help mass update and modify tasks
 
-The team maintained strict adherence to the Scrum framework throughout the 2-week Sprint 2 cycle, holding four official Scrum ceremonies.
+![AI Usage - Updating Scrum Standup Reports](./images/AI_tung2.png)
+---
 
-#### 3.1. Sprint Planning Meeting Minutes
-- **Date & Time:** October 27, 2026 — 20:00 - 21:30 (Online via Google Meet)
-- **Members Present:** All 5 members (Tùng, Minh, Quyền, Duy, Hoàng)
-- **Meeting Objectives:**
-  - Review official PA2-2026 requirements and assignment rubric.
-  - Define Sprint 2 Goal: Complete Project Plan (Section A), Vision Document (Section B), Spec Kit Initialization & Training (Section C), and Weekly Reports (Section D).
-  - Break down project deliverables into concrete Jira issues (SB-11 to SB-25) and assign single owners and reviewers.
-  - Agree on technical spikes for WebRTC camera access and Groq API intent extraction.
-
-#### 3.2. Weekly Scrum Standup 1
-- **Date & Time:** October 31, 2026 — 21:00 - 21:45
-- **Members Present:** All 5 members
-- **Status Updates:**
-  - **Tùng (Project Manager):** Completed initial draft of Section A (Project Plan, RACI matrix, 5-stage build roadmap). Next: refine Section A with reviewer feedback. Blocker: None.
-  - **Minh (Frontend Lead):** Finalized frontend tech stack document (React + Vite + Tailwind + Fabric.js). Next: WebRTC camera testing spike. Blocker: none.
-  - **Quyền (Backend Developer):** Drafted Sections 1–3 of Vision Document and initialized Spec Kit constitution. Next: review constitution with Duy. Blocker: None.
-  - **Duy (Backend Lead):** Drafted refined Section 5 features and evaluated Groq API JSON extraction SDK. Next: finalize feature descriptions. Blocker: None.
-  - **Hoàng (Full-Stack Developer):** Drafted Non-Functional Requirements (Section 6). Next: assist with Jira backlog maintenance and Section D documentation. Blocker: None.
-
-#### 3.3. Weekly Scrum Standup 2
-- **Date & Time:** November 04, 2026 — 20:30 - 21:15
-- **Members Present:** All 5 members
-- **Status Updates:**
-  - **Tùng:** Integrated frontend and backend design assumptions into Section 2.4. Coordinated team Spec Kit training video reviews.
-  - **Minh & Hoàng:** Verified Fabric.js v6 canvas export behavior and documented canvas taint avoidance (`crossOrigin="anonymous"`).
-  - **Quyền & Duy:** Validated PostgreSQL schema models and updated Project Constitution with strict Pydantic model requirements.
-  - **All Members:** Completed Spec Kit self-training tutorials and compiled screenshot evidence.
-
-#### 3.4. Sprint Review & Retrospective Meeting
-- **Date & Time:** November 08, 2026 — 20:00 - 21:30
-- **Members Present:** All 5 members
-- **Sprint Outcome Evaluation:**
-  - **What went well:** All PA2 sections (Project Plan, Vision Document, Spec Kit setup, and Weekly Reports) were completed on schedule. Cross-functional collaboration between frontend and backend leads established clear API contracts.
-  - **What went wrong / Challenges:** Differing browser policies on iOS Safari (video autoplay restrictions and canvas tainting) required additional investigation and explicit documentation in the constitution.
-  - **Root Causes:** Mobile browser security sandbox restrictions for camera media and cross-origin images.
-  - **Improvements for Sprint 3 (PA3):** Begin functional group implementation early using Spec Kit; establish automated linting and formatting pre-commit hooks; ensure all team members test use-case prototypes on real physical devices.

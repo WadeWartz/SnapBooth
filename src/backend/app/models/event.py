@@ -69,7 +69,7 @@ class Event(Base, TimestampMixin, SoftDeleteMixin):
     allowed_layouts: Mapped[list] = mapped_column(
         JSONB,
         default=lambda: ["1x4", "2x2"],
-        server_default=text("'[\"1x4\", \"2x2\"]'::jsonb"),
+        server_default=text("'[\"1x4\", \"2x2\"]'"),
         nullable=False
     )
     start_time: Mapped[Optional[datetime]] = mapped_column(

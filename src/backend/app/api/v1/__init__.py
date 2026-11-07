@@ -1,3 +1,3 @@
 """
-API v1 Routers Package
+API v1 Package.
 """

@@ -5,6 +5,7 @@ Exports all models so that Base.metadata can discover them for Alembic migration
 
 from app.models.base import Base, TimestampMixin, SoftDeleteMixin
 from app.models.user import User
+from app.models.password_reset import PasswordResetToken
 from app.models.event import Event
 from app.models.guest_session import GuestSession
 from app.models.photo import Photo
@@ -17,6 +18,7 @@ __all__ = [
     "TimestampMixin",
     "SoftDeleteMixin",
     "User",
+    "PasswordResetToken",
     "Event",
     "GuestSession",
     "Photo",

@@ -5,7 +5,7 @@ from typing import Optional
 from sqlalchemy import DateTime, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base
+from app.models.base import Base
 
 
 def utc_now() -> datetime:

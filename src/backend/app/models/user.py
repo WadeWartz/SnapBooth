@@ -1,26 +1,36 @@
+"""
+User ORM model representing Host and Admin accounts.
+"""
+
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
-
-from sqlalchemy import Boolean, DateTime, String, Uuid
+from typing import TYPE_CHECKING, List, Optional
+from sqlalchemy import Boolean, CheckConstraint, DateTime, String, text
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base
+from app.models.base import Base, SoftDeleteMixin, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.models.asset import Asset
+    from app.models.event import Event
+    from app.models.password_reset import PasswordResetToken
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-class User(Base):
+class User(Base, TimestampMixin, SoftDeleteMixin):
     """Persistent user entity representing an Event Host or Platform Administrator."""
 
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True),
+        UUID(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
+        server_default=text("gen_random_uuid()"),
     )
     email: Mapped[str] = mapped_column(
         String(255),
@@ -46,6 +56,7 @@ class User(Base):
     )
     role: Mapped[str] = mapped_column(
         String(20),
+        CheckConstraint("role IN ('admin', 'host')", name="check_user_role"),
         nullable=False,
         default="host",
     )
@@ -69,20 +80,19 @@ class User(Base):
         nullable=False,
         default=True,
     )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=utc_now,
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=utc_now,
-        onupdate=utc_now,
-    )
 
-    reset_tokens = relationship(
+    # Relationships
+    reset_tokens: Mapped[List["PasswordResetToken"]] = relationship(
         "PasswordResetToken",
         back_populates="user",
         cascade="all, delete-orphan",
+    )
+    events: Mapped[List["Event"]] = relationship(
+        "Event",
+        back_populates="host",
+        cascade="all, delete-orphan",
+    )
+    uploaded_assets: Mapped[List["Asset"]] = relationship(
+        "Asset",
+        back_populates="creator",
     )

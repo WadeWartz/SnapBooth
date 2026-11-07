@@ -1,1 +1,3 @@
-"""Core configuration and security utilities."""
+"""
+Core configuration, database session, and security utilities.
+"""

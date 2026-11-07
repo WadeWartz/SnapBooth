@@ -16,16 +16,20 @@ def hash_password(plain_password: str) -> str:
     return bcrypt.hashpw(password_bytes, salt).decode("utf-8")
 
 
+# Alias for backward compatibility with database seed scripts
+get_password_hash = hash_password
+
+
 def verify_password(plain_password: str, hashed_password: Optional[str]) -> bool:
     """Verify a plaintext password against a stored bcrypt hash."""
-    if not hashed_password:
+    if not plain_password or not hashed_password:
         return False
     try:
         return bcrypt.checkpw(
             plain_password.encode("utf-8"),
             hashed_password.encode("utf-8"),
         )
-    except ValueError:
+    except (ValueError, TypeError):
         return False
 
 

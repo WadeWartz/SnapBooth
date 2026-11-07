@@ -1,1 +1,5 @@
-"""SnapBooth Backend Application Package."""
+"""
+SnapBooth Backend Application Package
+"""
+
+__version__ = "0.1.0"

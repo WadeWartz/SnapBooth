@@ -152,3 +152,49 @@ async def test_login_remember_me_and_token_refresh(
         json={"refresh_token": rem_refresh},
     )
     assert blocked_refresh.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_long_password_over_72_bytes_and_soft_deleted_user(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+):
+    """Verify passwords >72 UTF-8 bytes work without 500 error and soft-deleted users are rejected."""
+    from datetime import datetime, timezone
+
+    long_password = ("ViệtNamPhotobooth" * 5) + "!123"  # >85 chars / >100 UTF-8 bytes
+    reg_resp = await async_client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "longpw@example.com",
+            "password": long_password,
+            "full_name": "Long Password Host",
+            "terms_accepted": True,
+        },
+    )
+    assert reg_resp.status_code == 201
+    tokens = reg_resp.json()["data"]
+
+    login_resp = await async_client.post(
+        "/api/v1/auth/login",
+        json={"email": "longpw@example.com", "password": long_password},
+    )
+    assert login_resp.status_code == 200
+
+    # Soft-delete user (deleted_at set while is_active remains True)
+    result = await db_session.execute(select(User).where(User.email == "longpw@example.com"))
+    user = result.scalar_one()
+    user.deleted_at = datetime.now(timezone.utc)
+    await db_session.commit()
+
+    deleted_login = await async_client.post(
+        "/api/v1/auth/login",
+        json={"email": "longpw@example.com", "password": long_password},
+    )
+    assert deleted_login.status_code == 401
+
+    deleted_me = await async_client.get(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {tokens['access_token']}"},
+    )
+    assert deleted_me.status_code == 401

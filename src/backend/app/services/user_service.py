@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
 from fastapi import HTTPException, status
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
+from app.models.password_reset import PasswordResetToken
 from app.models.user import User
 from app.schemas.user import ChangePasswordRequest, UserRead, UserUpdate
 
@@ -48,6 +50,15 @@ async def change_user_password(
             detail="Current password is incorrect.",
         )
 
+    now = datetime.now(timezone.utc)
     user.hashed_password = hash_password(payload.new_password)
-    user.updated_at = datetime.now(timezone.utc)
+    user.updated_at = now
+    await db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
     await db.flush()

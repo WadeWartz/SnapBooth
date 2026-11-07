@@ -26,6 +26,13 @@ async def test_password_recovery_single_use_and_enumeration_safety(async_client:
     assert "dev_reset_token" not in non_exist_resp.json()["data"]
 
     # 2. Request reset for registered email -> returns 200 OK and dev_reset_token in dev/test env
+    first_forgot_resp = await async_client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": "recover@example.com"},
+    )
+    first_token = first_forgot_resp.json()["data"]["dev_reset_token"]
+
+    # Request a second reset token -> should invalidate the first unused token
     forgot_resp = await async_client.post(
         "/api/v1/auth/forgot-password",
         json={"email": "recover@example.com"},
@@ -33,6 +40,17 @@ async def test_password_recovery_single_use_and_enumeration_safety(async_client:
     assert forgot_resp.status_code == 200
     raw_token = forgot_resp.json()["data"]["dev_reset_token"]
     assert raw_token
+    assert raw_token != first_token
+
+    superseded_resp = await async_client.post(
+        "/api/v1/auth/reset-password",
+        json={
+            "token": first_token,
+            "new_password": "ResetPassword#2026",
+            "confirm_password": "ResetPassword#2026",
+        },
+    )
+    assert superseded_resp.status_code == 400
 
     # 3. Consume reset token to set new password
     reset_resp = await async_client.post(
@@ -92,3 +110,19 @@ async def test_google_oauth_onboarding_and_account_linking(
     assert data["user"]["oauth_provider"] == "google"
     assert data["user"]["role"] == "host"
     assert "access_token" in data
+
+    # Attempt login with same email but mismatched Google subject ID -> must fail with 401
+    async def mock_mismatched_sub(id_token: str):
+        return {
+            "sub": "different-google-sub-99999",
+            "email": "googlehost@example.com",
+            "email_verified": "true",
+            "name": "Impersonator",
+        }
+
+    monkeypatch.setattr(auth_service, "verify_google_id_token", mock_mismatched_sub)
+    bad_sub_resp = await async_client.post(
+        "/api/v1/auth/google",
+        json={"id_token": "mock-mismatched-sub-token", "remember_me": False},
+    )
+    assert bad_sub_resp.status_code == 401

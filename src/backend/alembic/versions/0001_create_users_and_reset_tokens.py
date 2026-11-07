@@ -32,11 +32,14 @@ def upgrade() -> None:
         sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.text("true")),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint("role IN ('admin', 'host')", name=op.f("ck_users_check_user_role")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_users")),
         sa.UniqueConstraint("email", name=op.f("uq_users_email")),
     )
     op.create_index(op.f("ix_users_email"), "users", ["email"], unique=True)
     op.create_index(op.f("ix_users_oauth_sub"), "users", ["oauth_sub"], unique=False)
+    op.create_index(op.f("ix_users_deleted_at"), "users", ["deleted_at"], unique=False)
 
     op.create_table(
         "password_reset_tokens",
@@ -73,6 +76,7 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_password_reset_tokens_user_id"), table_name="password_reset_tokens")
     op.drop_index(op.f("ix_password_reset_tokens_token_hash"), table_name="password_reset_tokens")
     op.drop_table("password_reset_tokens")
+    op.drop_index(op.f("ix_users_deleted_at"), table_name="users")
     op.drop_index(op.f("ix_users_oauth_sub"), table_name="users")
     op.drop_index(op.f("ix_users_email"), table_name="users")
     op.drop_table("users")

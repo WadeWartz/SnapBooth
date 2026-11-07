@@ -110,9 +110,12 @@ async def reset_password(
 
 
 @router.post("/guest", status_code=status.HTTP_201_CREATED)
-async def create_guest_token(payload: GuestSessionRequest):
+async def create_guest_token(
+    payload: GuestSessionRequest,
+    db: AsyncSession = Depends(get_db),
+):
     """Issue a zero-registration ephemeral Guest JWT scoped to a target event."""
-    result = auth_service.create_guest_session(payload)
+    result = await auth_service.create_guest_session(payload, db=db)
     return success_response(
         data=result,
         message="Guest session initialized",
@@ -124,9 +127,10 @@ async def create_guest_token(payload: GuestSessionRequest):
 async def update_guest_nickname(
     payload: GuestNicknameUpdateRequest,
     current_guest: GuestPrincipal = Depends(require_guest),
+    db: AsyncSession = Depends(get_db),
 ):
     """Update the guest's display nickname during an active session."""
-    result = auth_service.update_guest_nickname(current_guest, payload)
+    result = await auth_service.update_guest_nickname(current_guest, payload, db=db)
     return success_response(
         data=result,
         message="Guest nickname updated successfully",

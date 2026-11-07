@@ -6,7 +6,7 @@ from typing import Any, Dict, Optional
 import httpx
 from fastapi import HTTPException, status
 from jose import JWTError
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -14,10 +14,13 @@ from app.core.security import (
     create_jwt_token,
     decode_jwt_token,
     generate_reset_token,
+    get_session_revision,
     hash_password,
     hash_reset_token,
     verify_password,
 )
+from app.models.event import Event
+from app.models.guest_session import GuestSession
 from app.models.password_reset import PasswordResetToken
 from app.models.user import User
 from app.schemas.auth import (
@@ -54,19 +57,21 @@ def _build_token_pair(user: User, remember_me: bool = False) -> TokenPairRespons
         else settings.REFRESH_TOKEN_EXPIRE_DAYS
     )
     refresh_expires = timedelta(days=refresh_days)
+    session_rev = get_session_revision(user.hashed_password)
 
     access_token = create_jwt_token(
         subject=str(user.id),
         role=user.role,
         token_type="access",
         expires_delta=access_expires,
+        extra_claims={"rev": session_rev},
     )
     refresh_token = create_jwt_token(
         subject=str(user.id),
         role=user.role,
         token_type="refresh",
         expires_delta=refresh_expires,
-        extra_claims={"remember_me": remember_me},
+        extra_claims={"remember_me": remember_me, "rev": session_rev},
     )
 
     return TokenPairResponse(
@@ -123,7 +128,7 @@ async def authenticate_user(
     result = await db.execute(select(User).where(User.email == normalized_email))
     user = result.scalar_one_or_none()
 
-    if not user:
+    if not user or user.is_deleted:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
@@ -181,7 +186,7 @@ async def refresh_access_token(
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
 
-    if not user:
+    if not user or user.is_deleted:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account not found.",
@@ -193,12 +198,21 @@ async def refresh_access_token(
             detail="User account is deactivated or suspended.",
         )
 
+    session_rev = get_session_revision(user.hashed_password)
+    token_rev = decoded.get("rev")
+    if token_rev is not None and token_rev != session_rev:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token has been invalidated due to a credential update.",
+        )
+
     access_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     new_access_token = create_jwt_token(
         subject=str(user.id),
         role=user.role,
         token_type="access",
         expires_delta=access_expires,
+        extra_claims={"rev": session_rev},
     )
 
     return AccessTokenResponse(
@@ -226,6 +240,21 @@ async def verify_google_id_token(id_token: str) -> Dict[str, Any]:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Google account email is not verified.",
         )
+
+    aud = token_data.get("aud")
+    if aud != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google token audience does not match configured client ID.",
+        )
+
+    iss = token_data.get("iss")
+    if iss and iss not in ("accounts.google.com", "https://accounts.google.com"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google token issuer.",
+        )
+
     return token_data
 
 
@@ -263,10 +292,15 @@ async def authenticate_google_oauth(
         await db.flush()
         await db.refresh(user)
     else:
-        if not user.is_active:
+        if not user.is_active or user.is_deleted:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="User account is deactivated or suspended.",
+            )
+        if user.oauth_sub and user.oauth_sub != google_sub:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Google account subject does not match the linked account.",
             )
         if not user.oauth_sub:
             user.oauth_sub = google_sub
@@ -285,12 +319,22 @@ async def initiate_password_reset(
     result = await db.execute(select(User).where(User.email == normalized_email))
     user = result.scalar_one_or_none()
 
-    if not user or not user.is_active:
+    if not user or not user.is_active or user.is_deleted:
         return None
+
+    now = datetime.now(timezone.utc)
+    # Invalidate any previously issued unused reset tokens for this user
+    await db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
 
     raw_token = generate_reset_token()
     token_digest = hash_reset_token(raw_token)
-    now = datetime.now(timezone.utc)
     expires_at = now + timedelta(minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES)
 
     reset_entry = PasswordResetToken(
@@ -342,7 +386,7 @@ async def complete_password_reset(
     user_result = await db.execute(select(User).where(User.id == reset_record.user_id))
     user = user_result.scalar_one_or_none()
 
-    if not user or not user.is_active:
+    if not user or not user.is_active or user.is_deleted:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User account is unavailable.",
@@ -351,12 +395,41 @@ async def complete_password_reset(
     user.hashed_password = hash_password(payload.new_password)
     user.updated_at = now
     reset_record.used_at = now
+
+    # Mark any other unused reset tokens for this user as consumed
+    await db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
     await db.flush()
 
 
-def create_guest_session(payload: GuestSessionRequest) -> GuestTokenResponse:
-    """Issue a stateless, event-scoped Guest JWT with custom or fallback nickname."""
-    guest_id = str(uuid.uuid4())
+async def _find_event_for_guest(db: AsyncSession, event_identifier: str) -> Optional[Event]:
+    """Lookup an Event by UUID or event_code if it exists in the database."""
+    try:
+        event_uuid = uuid.UUID(event_identifier)
+        res = await db.execute(select(Event).where(Event.id == event_uuid))
+        event = res.scalar_one_or_none()
+        if event is not None:
+            return event
+    except (ValueError, TypeError):
+        pass
+
+    res = await db.execute(select(Event).where(Event.event_code == event_identifier))
+    return res.scalar_one_or_none()
+
+
+async def create_guest_session(
+    payload: GuestSessionRequest,
+    db: Optional[AsyncSession] = None,
+) -> GuestTokenResponse:
+    """Issue an event-scoped Guest JWT with custom or fallback nickname and persist GuestSession when Event exists."""
+    guest_uuid = uuid.uuid4()
+    guest_id = str(guest_uuid)
     raw_nick = payload.nickname.strip() if payload.nickname else ""
     nickname = raw_nick if raw_nick else generate_fallback_nickname()
 
@@ -372,6 +445,23 @@ def create_guest_session(payload: GuestSessionRequest) -> GuestTokenResponse:
         },
     )
 
+    if db is not None:
+        event = await _find_event_for_guest(db, payload.event_id)
+        if event is not None:
+            if event.is_deleted or event.status in ("locked", "archived"):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Target event is not accepting new guest sessions.",
+                )
+            guest_record = GuestSession(
+                id=guest_uuid,
+                event_id=event.id,
+                display_name=nickname,
+                token_hash=hash_reset_token(token),
+            )
+            db.add(guest_record)
+            await db.flush()
+
     principal = GuestPrincipal(
         guest_id=guest_id,
         event_id=payload.event_id,
@@ -386,9 +476,10 @@ def create_guest_session(payload: GuestSessionRequest) -> GuestTokenResponse:
     )
 
 
-def update_guest_nickname(
+async def update_guest_nickname(
     current_guest: GuestPrincipal,
     payload: GuestNicknameUpdateRequest,
+    db: Optional[AsyncSession] = None,
 ) -> GuestTokenResponse:
     """Issue an updated Guest JWT preserving guest_id and event_id with the new nickname."""
     expires_delta = timedelta(hours=settings.GUEST_TOKEN_EXPIRE_HOURS)
@@ -404,6 +495,19 @@ def update_guest_nickname(
             "nickname": new_nickname,
         },
     )
+
+    if db is not None:
+        try:
+            guest_uuid = uuid.UUID(current_guest.guest_id)
+            res = await db.execute(select(GuestSession).where(GuestSession.id == guest_uuid))
+            guest_record = res.scalar_one_or_none()
+            if guest_record is not None:
+                guest_record.display_name = new_nickname
+                guest_record.token_hash = hash_reset_token(token)
+                guest_record.last_active_at = datetime.now(timezone.utc)
+                await db.flush()
+        except (ValueError, TypeError):
+            pass
 
     updated_principal = GuestPrincipal(
         guest_id=current_guest.guest_id,

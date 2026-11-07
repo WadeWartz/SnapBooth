@@ -1,0 +1,129 @@
+{
+  "workflow": "speckit",
+  "telemetryInstanceId": "caef4a2c-de73-4c72-8500-bc4ba69f74bd",
+  "specName": "Setup Database",
+  "branch": "setup_database",
+  "selectedAt": "2026-11-06T11:07:16.138Z",
+  "currentStep": "implement",
+  "status": "implemented",
+  "history": [
+    {
+      "step": "specify",
+      "substep": null,
+      "kind": "start",
+      "by": "extension",
+      "at": "2026-11-06T11:07:16.138Z"
+    },
+    {
+      "step": "specify",
+      "substep": null,
+      "kind": "complete",
+      "by": "ai",
+      "at": "2026-11-06T11:13:54.977Z"
+    },
+    {
+      "step": "clarify",
+      "substep": null,
+      "kind": "start",
+      "by": "ai",
+      "at": "2026-11-06T11:42:00.000Z"
+    },
+    {
+      "step": "clarify",
+      "substep": null,
+      "kind": "complete",
+      "by": "ai",
+      "at": "2026-11-06T12:00:00.000Z"
+    },
+    {
+      "step": "plan",
+      "substep": null,
+      "kind": "start",
+      "by": "ai",
+      "at": "2026-11-06T12:03:00.000Z"
+    },
+    {
+      "step": "plan",
+      "substep": null,
+      "kind": "complete",
+      "by": "ai",
+      "at": "2026-11-06T12:09:00.000Z"
+    },
+    {
+      "step": "tasks",
+      "substep": null,
+      "kind": "start",
+      "by": "ai",
+      "at": "2026-11-06T15:49:00.000Z"
+    },
+    {
+      "step": "tasks",
+      "substep": null,
+      "kind": "complete",
+      "by": "ai",
+      "at": "2026-11-06T15:51:00.000Z"
+    },
+    {
+      "step": "implement",
+      "substep": null,
+      "kind": "start",
+      "by": "ai",
+      "at": "2026-11-06T16:00:00.000Z"
+    },
+    {
+      "step": "implement",
+      "substep": null,
+      "kind": "complete",
+      "by": "ai",
+      "at": "2026-11-06T16:40:00.000Z"
+    }
+  ],
+  "intent": "Setup asynchronous PostgreSQL database foundation using SQLAlchemy 2.0, asyncpg, and Alembic migrations",
+  "expectations": [
+    "Direct file binary storage in database is out of scope (Zero Local Storage policy)",
+    "Frontend UI implementation is out of scope for database foundation"
+  ],
+  "context": [
+    "SnapBooth Project Constitution",
+    "PostgreSQL 15+ with asyncpg driver",
+    "Alembic async migrations"
+  ],
+  "coverage": {
+    "FR-006": {
+      "title": "Photos table with event_id FK, guest metadata, Cloudinary image URLs, public_id, and soft delete"
+    },
+    "FR-001": {
+      "title": "Asynchronous SQLAlchemy 2.0 database engine and session maker with asyncpg driver"
+    },
+    "FR-002": {
+      "title": "Connection pooling parameters configured for high concurrency and cloud database providers with safe statement cache default"
+    },
+    "FR-003": {
+      "title": "Database connection settings loaded and validated via pydantic-settings from .env"
+    },
+    "FR-004": {
+      "title": "Users table supporting Host and Admin accounts with audit timestamps, hashed password, and soft delete"
+    },
+    "FR-005": {
+      "title": "Events table with title, description, unique event_code, qr_code_url, host_id FK, settings, and soft delete"
+    },
+    "FR-007": {
+      "title": "Assets table with asset type, name, Cloudinary URL, public_id, and JSON tags for theme/mood/color"
+    },
+    "FR-008": {
+      "title": "Database indexes on frequently filtered fields: event_code, event_id, status, and email"
+    },
+    "FR-009": {
+      "title": "Alembic migration environment configured for asynchronous execution with asyncpg via CLI/entrypoint"
+    },
+    "FR-010": {
+      "title": "Initial baseline Alembic migration script creating all core tables, constraints, and indexes"
+    },
+    "FR-011": {
+      "title": "Async database session dependency (get_db) for FastAPI with automatic transaction management"
+    },
+    "FR-012": {
+      "title": "Database connectivity check script and health check utility"
+    }
+  }
+}

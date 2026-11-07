@@ -1,0 +1,1 @@
+"""SnapBooth Backend Application Package."""

@@ -29,3 +29,10 @@
                                                                                                               
 #Course archive / raw reference                                                                          
 temp_folder/
+
+# Frontend dependencies and build output
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/.vite/
+src/frontend/.env
+src/frontend/.env.*

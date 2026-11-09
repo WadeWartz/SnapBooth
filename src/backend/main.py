@@ -1,0 +1,7 @@
+"""
+Application entrypoint re-export for top-level uvicorn execution.
+"""
+
+from app.main import app, create_app
+
+__all__ = ["app", "create_app"]

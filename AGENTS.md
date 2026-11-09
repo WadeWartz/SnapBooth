@@ -2,15 +2,42 @@
 
 ## Repo state
 
-Scaffold only: no source files, package manifests, build/test/lint config, CI, or dependencies exist yet. Do not assume a stack or run guessed commands.
+- `src/backend/` — FastAPI + SQLAlchemy 2.0 (Async) + Alembic backend service (`SB-62` Account Authentication & RBAC implemented; database models & seed scripts available).
+- `src/frontend/` — Intended React + Vite client application (currently scaffold).
+- `specs/` — Spec Kit feature specifications, architecture plans, contracts, and task lists (`001-setup-database`, `002-account-auth-rbac`).
+- `docs/requirement/`, `docs/analysis_and_design/`, `docs/management/`, `docs/test/` — Coursework documentation; place new docs in the matching directory.
 
-## Layout
+## Backend Setup & Commands (`src/backend/`)
 
-- `src/frontend/` and `src/backend/` — intended app split (currently empty).
-- `docs/requirement/`, `docs/analysis_and_design/`, `docs/management/`, `docs/test/` — documentation; place new docs in the matching directory.
+Backend setup files:
+- Package manifest: `src/backend/requirements.txt`
+- Docker compose: `docker-compose.yml` (PostgreSQL 16 Alpine on port 5432)
+- Environment template: `src/backend/.env.example`
+
+Run these commands from `src/backend/` (or repository root where specified):
+
+- **Install dependencies**:
+  ```powershell
+  pip install -r requirements.txt
+  ```
+- **Run local database (from root)**:
+  ```powershell
+  docker compose up -d postgres
+  ```
+- **Run database migrations (Alembic)**:
+  ```powershell
+  alembic upgrade head
+  ```
+- **Run development server**:
+  ```powershell
+  uvicorn app.main:app --reload --port 8000
+  ```
+- **Run automated test suite**:
+  ```powershell
+  pytest -v
+  ```
 
 ## Working notes
 
-- `README.md` and `.gitignore` are empty. Populate `.gitignore` before adding dependencies or generated artifacts.
-- When introducing code, add the project manifest/tooling in the relevant `src/` subdirectory and record the exact install, dev, test, and lint commands here.
-- No tests or CI exist; there are no verification commands to run yet.
+- `.gitignore` populated with Python and environment patterns.
+- Backend configuration managed via `pydantic-settings` from `.env`.

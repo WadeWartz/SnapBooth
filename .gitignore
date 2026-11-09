@@ -1,11 +1,11 @@
-# AI Agent Local Directories                                                                              
-.opencode/                                                                                                
-.cursor/                                                                                                  
-.claude/                                                                                                  
-.windsurf/                                                                                                
-.gemini/                                                                                                  
-.aider*                                                                                                   
-.bolt/                                                                                                    
+# AI Agent Local Directories
+.opencode/
+.cursor/
+.claude/
+.windsurf/
+.gemini/
+.aider*
+.bolt/
 .cline/
 .agents/                                                                                                   
                                                                                                               

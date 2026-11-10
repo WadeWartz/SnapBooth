@@ -1,0 +1,275 @@
+openapi: 3.1.0
+info:
+  title: SnapBooth Sticker & Asset Management API
+  version: 1.0.0
+  description: Public REST API contract for uploading, browsing, and AI-querying sticker, frame, and filter assets.
+paths:
+  /api/v1/assets/upload:
+    post:
+      summary: Upload a new asset (Sticker, Frame, Filter, Background)
+      description: |
+        Receives an image file via multipart/form-data, uploads it to Cloudinary CDN,
+        persists metadata with JSONB tags into PostgreSQL, and auto-generates a lightweight preview thumbnail.
+        If no tags are specified, automatically defaults to `{"theme": ["Others"]}`.
+      security:
+        - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+                - name
+                - type
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Transparent PNG, SVG, or WebP graphic file (max 5MB).
+                name:
+                  type: string
+                  maxLength: 100
+                  example: "Party Cone Hat"
+                type:
+                  type: string
+                  enum: [sticker, frame, filter, background]
+                  example: "sticker"
+                tags:
+                  type: string
+                  description: Optional JSON string of metadata tags. Example '{"theme": ["birthday"], "mood": ["fun"]}'. Defaults to '{"theme": ["Others"]}' if omitted.
+                  example: '{"theme": ["birthday", "party"], "mood": ["fun", "vibrant"], "color": ["pastel"]}'
+                is_system:
+                  type: boolean
+                  default: false
+                  description: Only Admin can set to true for global library assets. Host uploads default to false.
+      responses:
+        "201":
+          description: Asset uploaded and registered successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSingleResponse"
+        "400":
+          description: Invalid file format, size exceeds 5MB, or corrupted image.
+        "401":
+          description: Unauthorized - Bearer token missing or invalid.
+        "403":
+          description: Forbidden - Non-admin attempted to set is_system=true.
+
+  /api/v1/assets:
+    get:
+      summary: Browse and filter assets for Photo Editor
+      description: |
+        Retrieves active assets grouped or filtered by type, theme, mood, or color.
+        Returns system-wide assets plus any custom assets owned by the authenticated Host.
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [sticker, frame, filter, background]
+          description: Filter by asset category.
+        - name: theme
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter by theme tag (e.g. 'birthday', 'party', or 'Others').
+        - name: mood
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter by mood tag (e.g. 'fun', 'cute').
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Paginated list of assets for the editor drawer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetListResponse"
+
+  /api/v1/assets/ai-recommendations:
+    get:
+      summary: Query foundational assets for AI Concept Advisor
+      description: |
+        Specialized endpoint querying the database via GIN index containment.
+        CRITICAL: Strictly excludes 100% of assets tagged with 'Others' from the candidate pool.
+      parameters:
+        - name: theme
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Context theme extracted by AI (e.g. 'wedding', 'birthday').
+        - name: mood
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Mood extracted by AI (e.g. 'romantic', 'vibrant').
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of high-confidence contextual assets excluding 'Others'.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetListResponse"
+
+  /api/v1/assets/{id}:
+    get:
+      summary: Retrieve asset details by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detailed asset record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSingleResponse"
+        "404":
+          description: Asset not found or inactive.
+    delete:
+      summary: Soft delete / deactivate an asset
+      description: Sets is_active=false to hide it from editor and AI without breaking existing photos.
+      security:
+        - OAuth2PasswordBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Asset deactivated successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Asset deactivated successfully"
+        "403":
+          description: Forbidden - Host cannot delete assets owned by other users or system assets.
+        "404":
+          description: Asset not found.
+
+components:
+  securitySchemes:
+    OAuth2PasswordBearer:
+      type: oauth2
+      flows:
+        password:
+          tokenUrl: /api/v1/auth/login
+  schemas:
+    AssetItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Party Cone Hat"
+        type:
+          type: string
+          example: "sticker"
+        file_url:
+          type: string
+          format: uri
+          example: "https://res.cloudinary.com/demo/image/upload/snapbooth/stickers/party_hat.png"
+        preview_url:
+          type: string
+          format: uri
+          example: "https://res.cloudinary.com/demo/image/upload/c_fit,w_160,h_160/snapbooth/stickers/party_hat.png"
+        tags:
+          type: object
+          properties:
+            theme:
+              type: array
+              items: { type: string }
+            mood:
+              type: array
+              items: { type: string }
+            color:
+              type: array
+              items: { type: string }
+        is_system:
+          type: boolean
+          example: true
+        created_by:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    AssetSingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: "#/components/schemas/AssetItem"
+        message:
+          type: string
+          example: "Asset retrieved successfully"
+    AssetListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/AssetItem"
+            total:
+              type: integer
+              example: 45
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 50
+        message:
+          type: string
+          example: "Assets retrieved successfully"

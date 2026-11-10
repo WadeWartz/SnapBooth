@@ -24,7 +24,7 @@ class UserRead(BaseModel):
     """Public profile representation of a Host or Admin user (never exposes password hash)."""
 
     id: uuid.UUID
-    email: EmailStr
+    email: str
     full_name: str
     avatar_url: Optional[str] = None
     contact_info: Optional[str] = None

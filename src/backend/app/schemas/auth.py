@@ -37,7 +37,7 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     """Host and Admin credential login payload."""
 
-    email: EmailStr
+    email: str = Field(..., min_length=3, max_length=255)
     password: str = Field(..., min_length=1)
     remember_me: bool = False
 
@@ -45,7 +45,10 @@ class LoginRequest(BaseModel):
     @classmethod
     def normalize_email(cls, v: str) -> str:
         if isinstance(v, str):
-            return v.strip().lower()
+            cleaned = v.strip().lower()
+            if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
+                raise ValueError("Invalid email format.")
+            return cleaned
         return v
 
 
@@ -83,13 +86,16 @@ class GoogleAuthRequest(BaseModel):
 class ForgotPasswordRequest(BaseModel):
     """Payload to initiate password recovery."""
 
-    email: EmailStr
+    email: str = Field(..., min_length=3, max_length=255)
 
     @field_validator("email", mode="before")
     @classmethod
     def normalize_email(cls, v: str) -> str:
         if isinstance(v, str):
-            return v.strip().lower()
+            cleaned = v.strip().lower()
+            if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
+                raise ValueError("Invalid email format.")
+            return cleaned
         return v
 
 

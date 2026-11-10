@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AssetContracts",
+  "definitions": {
+    "AssetTagsInput": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["Others"]
+        },
+        "mood": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "color": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        }
+      }
+    },
+    "AssetUploadForm": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "type": {
+          "type": "string",
+          "enum": ["sticker", "frame", "filter", "background"]
+        },
+        "tags": {
+          "type": "string",
+          "description": "JSON serialized string of AssetTagsInput"
+        },
+        "is_system": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "AssetResponseDTO": {
+      "type": "object",
+      "required": ["id", "name", "type", "file_url", "tags", "is_system"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "file_url": { "type": "string", "format": "uri" },
+        "preview_url": { "type": ["string", "null"], "format": "uri" },
+        "tags": { "$ref": "#/definitions/AssetTagsInput" },
+        "is_system": { "type": "boolean" },
+        "created_by": { "type": ["string", "null"], "format": "uuid" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

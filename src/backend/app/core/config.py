@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     PASSWORD_RESET_EXPIRE_MINUTES: int = 15
 
     GOOGLE_CLIENT_ID: str = "your-google-client-id.apps.googleusercontent.com"
+    FRONTEND_URL: str = "http://localhost:5173"
     CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://localhost:3000"]
 
     # Cloud Media Storage (Cloudinary)

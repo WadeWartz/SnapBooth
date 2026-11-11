@@ -5,7 +5,15 @@ Base declarative class and reusable mixins for SQLAlchemy 2.0 models.
 from datetime import datetime
 from typing import Optional
 from sqlalchemy import DateTime, MetaData, func
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+@compiles(JSONB, "sqlite")
+def _compile_jsonb_sqlite(type_, compiler, **kw) -> str:
+    """Allow PostgreSQL JSONB columns to compile as JSON on SQLite test databases."""
+    return "JSON"
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",

@@ -55,7 +55,7 @@ class Asset(Base):
     tags: Mapped[dict] = mapped_column(
         JSONB,
         default=dict,
-        server_default=text("'{}'::jsonb"),
+        server_default=text("'{}'"),
         nullable=False
     )
     is_system: Mapped[bool] = mapped_column(

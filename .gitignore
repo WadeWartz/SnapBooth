@@ -1,40 +1,45 @@
-﻿# AI Agent Local Directories                                                                              
-.opencode/                                                                                                
-.cursor/                                                                                                  
-.claude/                                                                                                  
-.windsurf/                                                                                                
-.gemini/                                                                                                  
-.aider*                                                                                                   
-.bolt/                                                                                                    
+# AI Agent Local Directories
+.opencode/
+.cursor/
+.claude/
+.windsurf/
+.gemini/
+.aider*
+.bolt/
 .cline/
-.agents/                                                                                                   
-                                                                                                              
-#Spec Kit - Ignore temporary caches and logs                                                             
-.specify/cache/                                                                                           
-.specify/logs/                                                                                            
-                                                                                                              
-#Spec Kit assets (DO NOT IGNORE)                                                   
-!.specify/memory/                                                                                         
-!.specify/memory/constitution.md                                                                          
-!.specify/templates/                                                                                      
-!.specify/scripts/                                                                                        
-!.specify/workflows/                                                                                      
-                                                                                                              
-#Feature specifications MUST be tracked in Git for team review                                           
-!specs/                                                                                                   
-                                                                                                              
-#Environment and secrets                                                                                 
-.env                                                                                                      
-.env.local                                                                                                
-*.env                                                                                                     
-                                                                                                              
-# Python
+.agents/
+
+# Spec Kit - Ignore temporary caches and logs
+.specify/cache/
+.specify/logs/
+
+# Spec Kit assets (DO NOT IGNORE)
+!.specify/memory/
+!.specify/memory/constitution.md
+!.specify/templates/
+!.specify/scripts/
+!.specify/workflows/
+
+# Feature specifications MUST be tracked in Git for team review
+!specs/
+
+# Environment and secrets
+.env
+.env.*
+.env.local
+*.env
+!.env.example
+
+# Python / Backend
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
 env/
+.venv/
+venv/
+ENV/
 build/
 develop-eggs/
 dist/
@@ -53,12 +58,28 @@ wheels/
 .pytest_cache/
 .coverage
 htmlcov/
-.venv/
-venv/
-ENV/
+*.db
+*.sqlite3
 
 # Docker
 .docker/
 
-# Course archive / raw reference                                                                          
+# Node / Frontend
+node_modules/
+dist/
+build/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+
+# Course archive / raw reference
 temp_folder/
+
+# Frontend dependencies and build output
+src/frontend/node_modules/
+src/frontend/dist/
+src/frontend/.vite/
+src/frontend/.env
+src/frontend/.env.*
+

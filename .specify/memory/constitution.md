@@ -22,7 +22,7 @@ This document defines the core principles, technical standards, architecture, an
 - **Framework & Build:** React 18+ with Vite and TypeScript.
 - **Routing & Guards:** `react-router-dom` with role-based route guards for `Host`, `Guest`, and `Admin`.
 - **UI & Styling:** TailwindCSS + `shadcn/ui` (Radix UI primitives).
-- **Icons & Animations:** `lucide-react` for iconography; `motion` (Framer Motion) for step transitions; `canvas-confetti` for celebratory effects on the Live Wall.
+- **Icons & Animations:** `lucide-react` for iconography; `motion` (Framer Motion) for step transitions. (Note: No confetti effects on the Live Wall).
 - **Data Fetching & State:**
   - `@tanstack/react-query` for server state caching, pagination, and loading/error states.
   - `axios` with interceptors to automatically attach JWT authorization headers.

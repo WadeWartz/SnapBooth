@@ -2,24 +2,40 @@
 
 ## Repo state
 
-Backend setup initiated (`src/backend/`):
+- `src/backend/` — FastAPI + SQLAlchemy 2.0 (Async) + Alembic backend service (`SB-62` Account Authentication & RBAC implemented; database models & seed scripts available).
+- `src/frontend/` — Intended React + Vite client application (currently scaffold).
+- `specs/` — Spec Kit feature specifications, architecture plans, contracts, and task lists (`001-setup-database`, `002-account-auth-rbac`).
+- `docs/requirement/`, `docs/analysis_and_design/`, `docs/management/`, `docs/test/` — Coursework documentation; place new docs in the matching directory.
+
+## Backend Setup & Commands (`src/backend/`)
+
+Backend setup files:
 - Package manifest: `src/backend/requirements.txt`
 - Docker compose: `docker-compose.yml` (PostgreSQL 16 Alpine on port 5432)
 - Environment template: `src/backend/.env.example`
 
-## Tooling & Commands
+Run these commands from `src/backend/` (or repository root where specified):
 
-### Backend (`src/backend/`)
-- Install dependencies: `pip install -r src/backend/requirements.txt`
-- Run local database: `docker compose up -d postgres`
-- Database migrations: `alembic upgrade head` (from `src/backend/`)
-- Run development server: `uvicorn app.main:app --reload --port 8000` (from `src/backend/`)
-- Run tests: `pytest` (from `src/backend/`)
-
-## Layout
-
-- `src/frontend/` and `src/backend/` — intended app split.
-- `docs/requirement/`, `docs/analysis_and_design/`, `docs/management/`, `docs/test/` — documentation; place new docs in the matching directory.
+- **Install dependencies**:
+  ```powershell
+  pip install -r requirements.txt
+  ```
+- **Run local database (from root)**:
+  ```powershell
+  docker compose up -d postgres
+  ```
+- **Run database migrations (Alembic)**:
+  ```powershell
+  alembic upgrade head
+  ```
+- **Run development server**:
+  ```powershell
+  uvicorn app.main:app --reload --port 8000
+  ```
+- **Run automated test suite**:
+  ```powershell
+  pytest -v
+  ```
 
 ## Working notes
 

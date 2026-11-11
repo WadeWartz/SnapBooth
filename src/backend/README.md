@@ -124,3 +124,58 @@ cd src/backend
 pytest
 ```
 Bộ kiểm thử bao gồm kiểm tra dependency `get_db`, rollback khi lỗi, kiểm tra sức khỏe hệ thống qua HTTP endpoint và truy vấn chỉ mục GIN trên trường `assets.tags`.
+
+---
+
+## 8. Cấu Hình Cloud Storage (Cloudinary) — Sprint 003
+
+Tính năng **Sticker & Asset Management** sử dụng Cloudinary để lưu trữ hình ảnh. Cần cấu hình 3 biến môi trường sau vào file `src/backend/.env`:
+
+```env
+# Cloudinary — Lấy từ https://console.cloudinary.com
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+
+> **Lưu ý**: Không commit file `.env` chứa credentials thật. File này đã được thêm vào `.gitignore`.
+
+### Kiểm thử không cần Cloudinary
+Bộ kiểm thử (`pytest`) sử dụng mock cho Cloudinary SDK — không cần credentials thật để chạy test.
+
+---
+
+## 9. API Endpoints — Sticker & Asset Management
+
+Tất cả endpoints dùng response format chuẩn:
+```json
+{"success": true, "data": {...}, "message": "..."}
+```
+
+| Method | Endpoint | Auth | Mô tả |
+|--------|----------|------|-------|
+| `GET` | `/api/v1/assets` | Không bắt buộc | Duyệt & lọc tài nguyên theo type, theme, mood, color |
+| `POST` | `/api/v1/assets/upload` | Host/Admin | Tải lên sticker/frame lên Cloudinary |
+| `GET` | `/api/v1/assets/ai-recommendations` | Không bắt buộc | Gợi ý tài nguyên cho AI Advisor (loại trừ "Others") |
+| `GET` | `/api/v1/assets/{id}` | Host/Admin | Lấy chi tiết tài nguyên |
+| `DELETE` | `/api/v1/assets/{id}` | Host/Admin | Xóa mềm (soft delete) tài nguyên |
+
+### Query Parameters — `GET /api/v1/assets`
+| Tham số | Mặc định | Mô tả |
+|---------|----------|-------|
+| `type` | — | Lọc theo loại: `sticker`, `frame`, `filter`, `background` |
+| `theme` | — | Lọc theo theme: `birthday`, `wedding`, ... |
+| `mood` | — | Lọc theo mood: `happy`, `romantic`, ... |
+| `color` | — | Lọc theo màu sắc |
+| `page` | `1` | Trang hiện tại |
+| `limit` | `50` | Số bản ghi mỗi trang (tối đa 200) |
+
+### Upload Asset — `POST /api/v1/assets/upload`
+Request dạng `multipart/form-data`:
+- `file`: Tệp ảnh (PNG, SVG, WebP, JPEG — tối đa **5 MB**)
+- `name`: Tên tài nguyên (1–100 ký tự)
+- `type`: Loại tài nguyên (`sticker` | `frame` | `filter` | `background`)
+- `tags` *(tuỳ chọn)*: JSON string — `{"theme": ["birthday"], "mood": ["happy"], "color": ["red"]}`
+  - Nếu bỏ trống → tự động gán `theme: ["Others"]`
+- `is_system` *(tuỳ chọn)*: `true` chỉ dành cho Admin
+

@@ -2,9 +2,9 @@
 
 ## Repo state
 
-- `src/backend/` — FastAPI + SQLAlchemy 2.0 (Async) + Alembic backend service (`SB-62` Account Authentication & RBAC implemented; database models & seed scripts available).
+- `src/backend/` — FastAPI + SQLAlchemy 2.0 (Async) + Alembic backend service (`SB-62` Account Authentication & RBAC, `SB-63` Photobooth Session & Event Management, and `SB-64` Sticker & Asset Management implemented; database models & seed scripts available).
 - `src/frontend/` — Intended React + Vite client application (currently scaffold).
-- `specs/` — Spec Kit feature specifications, architecture plans, contracts, and task lists (`001-setup-database`, `002-account-auth-rbac`).
+- `specs/` — Spec Kit feature specifications, architecture plans, contracts, and task lists (`001-setup-database`, `002-account-auth-rbac`, `003-sticker-asset-management`, `004-session-event-management`).
 - `docs/requirement/`, `docs/analysis_and_design/`, `docs/management/`, `docs/test/` — Coursework documentation; place new docs in the matching directory.
 
 ## Backend Setup & Commands (`src/backend/`)

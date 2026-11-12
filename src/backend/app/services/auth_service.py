@@ -410,8 +410,9 @@ async def complete_password_reset(
 
 async def _find_event_for_guest(db: AsyncSession, event_identifier: str) -> Optional[Event]:
     """Lookup an Event by UUID or event_code if it exists in the database."""
+    cleaned = event_identifier.strip()
     try:
-        event_uuid = uuid.UUID(event_identifier)
+        event_uuid = uuid.UUID(cleaned)
         res = await db.execute(select(Event).where(Event.id == event_uuid))
         event = res.scalar_one_or_none()
         if event is not None:
@@ -419,7 +420,7 @@ async def _find_event_for_guest(db: AsyncSession, event_identifier: str) -> Opti
     except (ValueError, TypeError):
         pass
 
-    res = await db.execute(select(Event).where(Event.event_code == event_identifier))
+    res = await db.execute(select(Event).where(Event.event_code == cleaned.upper()))
     return res.scalar_one_or_none()
 
 
@@ -448,7 +449,23 @@ async def create_guest_session(
     if db is not None:
         event = await _find_event_for_guest(db, payload.event_id)
         if event is not None:
-            if event.is_deleted or event.status in ("locked", "archived"):
+            now = datetime.now(timezone.utc)
+            start_time = (
+                event.start_time.replace(tzinfo=timezone.utc)
+                if event.start_time and event.start_time.tzinfo is None
+                else event.start_time
+            )
+            end_time = (
+                event.end_time.replace(tzinfo=timezone.utc)
+                if event.end_time and event.end_time.tzinfo is None
+                else event.end_time
+            )
+            if (
+                event.is_deleted
+                or event.status != "active"
+                or (start_time is not None and now < start_time)
+                or (end_time is not None and now > end_time)
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Target event is not accepting new guest sessions.",

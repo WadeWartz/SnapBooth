@@ -66,10 +66,19 @@ async def upload_guest_photo(
             detail="Image size must not exceed 5 MB.",
         )
 
+    try:
+        guest_uuid = uuid.UUID(str(guest.guest_id))
+        event_uuid = uuid.UUID(str(guest.event_id))
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Malformed guest session identifier.",
+        )
+
     guest_result = await db.execute(
         select(GuestSession).where(
-            GuestSession.id == guest.guest_id,
-            GuestSession.event_id == guest.event_id,
+            GuestSession.id == guest_uuid,
+            GuestSession.event_id == event_uuid,
         )
     )
     guest_session = guest_result.scalar_one_or_none()
@@ -81,7 +90,10 @@ async def upload_guest_photo(
         )
 
     event_result = await db.execute(
-        select(Event).where(Event.id == guest.event_id)
+        select(Event).where(
+            Event.id == event_uuid,
+            Event.deleted_at.is_(None),
+        )
     )
     event = event_result.scalar_one_or_none()
 
@@ -93,10 +105,11 @@ async def upload_guest_photo(
 
     now = datetime.now(timezone.utc)
 
-    if not event_service.is_event_accepting_guests(event, now):
+    accepting, reason = event_service.is_event_accepting_guests(event, now=now)
+    if not accepting:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="This event is not accepting uploads.",
+            detail=reason or "This event is not accepting uploads.",
         )
 
     allowed_layouts = event.allowed_layouts or ["1x4", "2x2"]

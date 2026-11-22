@@ -1,0 +1,176 @@
+﻿commit d5add5392954b90d958208ee8ac475c36ff4a290
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Wed Nov 11 19:50:43 2026 +0700
+
+    Update user manual for  README
+
+commit 8fe3c2dafaf3f852169343c8c60658123a3a0a35
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Wed Nov 11 19:44:46 2026 +0700
+
+    Publish Photobooth Session & Event Management
+
+commit 4376d6b3b6c6d52bcd5ab2b5a1f268d71c095559
+Merge: 2158a7f aef707e
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Wed Nov 11 18:54:28 2026 +0700
+
+    Merge pull request #6 from WadeWartz/main
+    
+    Implement backend authentication and sticker management features
+
+commit aef707e8141ca18976384cbdc2e09025974413aa
+Merge: d95827c 2102685
+Author: DuyPhan06 <pnduy2413@clc.fitus.edu.vn>
+Date:   Tue Nov 10 23:40:40 2026 +0700
+
+    Merge pull request #5 from WadeWartz/backend_Sticker
+    
+    Implement 3.7. Sticker & Asset Management
+
+commit 210268561eef73224e277db4bff5e9e905bb1f1c
+Author: DuyPhan06 <pnduy2413@clc.fitus.edu.vn>
+Date:   Tue Nov 10 23:31:56 2026 +0700
+
+    Implement 3.7. Sticker & Asset Management
+
+commit d95827c6ee3f68bd1dd7bb275f0ab2b3d7b565e2
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Mon Nov 9 21:29:54 2026 +0700
+
+    Minor constitution.md fix
+
+commit 6a9de5c33b2b6cf6bbf7ee2b496c131f2c7b414e
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Mon Nov 9 20:38:11 2026 +0700
+
+    Resolve .gitignore conflict
+
+commit 917ec6a97f3a0e901c0e947bf6a8af3604721d76
+Merge: 1bb732e 1e4988e
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Mon Nov 9 20:33:24 2026 +0700
+
+    Merge pull request #4 from WadeWartz/Frontend
+    
+    Frontend
+
+commit 1e4988ef793f10a0cc566af4475a0eb907077089
+Merge: 206ec6e 1bb732e
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Mon Nov 9 20:32:37 2026 +0700
+
+    Merge branch 'main' into Frontend
+
+commit 206ec6e8e0b1e0e8fca059a6e5f8eb379ea9ebfc
+Author: tqminh06 <tranm4074@gmail.com>
+Date:   Sun Nov 8 20:29:50 2026 +0700
+
+    add landing, authentication, guest join and event dashboard page
+
+commit 1bb732eadf0cb69a3636cc9459e2f754e778fe72
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Sat Nov 7 17:40:24 2026 +0700
+
+    fix(auth): harden OAuth validation, token revocation, guest session persistence, and migrations (SB-62)
+
+commit 3d74269393caedea0e54b2f328bbbb7b69b7a756
+Merge: e23f524 aa449bd
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Sat Nov 7 13:20:04 2026 +0700
+
+    Merge pull request #3 from WadeWartz/feature/SB-62-be-account-auth
+    
+    Feature/sb 62 be account auth
+
+commit aa449bd6a1911861af6ea429a6dc0bec8801c38a
+Merge: 6e7013a e23f524
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Sat Nov 7 13:16:22 2026 +0700
+
+    Merge branch 'main' into feature/SB-62-be-account-auth: harmonize auth suite with database schema
+
+commit 6e7013a662943dde0ac6f1e067258e98ab90ff07
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Sat Nov 7 12:56:11 2026 +0700
+
+    SB-62: implement backend account authentication and RBAC
+
+commit e23f524fa34e0e6f3958b7338c363252b163a881
+Merge: 8939718 2158a7f
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Sat Nov 7 12:34:15 2026 +0700
+
+    Merge pull request #2 from WadeWartz/Backend
+    
+    Update .gitignore and set up PostgreSQL database structure
+
+commit 2158a7f8a6f31837b12a0c59537a8c2e3d8860ac
+Merge: 77ba8b5 4e60069
+Author: DuyPhan06 <pnduy2413@clc.fitus.edu.vn>
+Date:   Sat Nov 7 00:59:37 2026 +0700
+
+    Merge branch 'setup_database' into backend
+
+commit 4e600699ce5fd741bfdd86a9de5126b0ca0d60cb
+Author: DuyPhan06 <pnduy2413@clc.fitus.edu.vn>
+Date:   Sat Nov 7 00:56:13 2026 +0700
+
+    Setting up the PostgreSQL database structure and backend environment
+
+commit f0f75526f09b3b467dd79ef2e39e1fa9579d3946
+Merge: fd1c582 8939718
+Author: minh <184016947+tqminhiz@users.noreply.github.com>
+Date:   Fri Nov 6 14:51:33 2026 +0700
+
+    Merge pull request #1 from WadeWartz/main
+    
+    Completing PA2 report and weekly report
+
+commit 8939718f91d0ce55e0f2353121709bfedca7ff7f
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Thu Nov 5 23:28:55 2026 +0700
+
+    Completing PA2 report and weekly report
+
+commit 77ba8b58f01395830327b45fe5a427bd4f274814
+Author: DuyPhan06 <pnduy2413@clc.fitus.edu.vn>
+Date:   Tue Nov 3 01:43:52 2026 +0700
+
+    Update the .gitignore file to ignore environment files
+
+commit fd1c582336d6d6210883100284b6d40147e35c6b
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Mon Nov 2 20:24:54 2026 +0700
+
+    Publish initial PA2 report and update constitution.md
+
+commit 8407f6624086ac254f05b0e068a72667f98487ca
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Tue Oct 27 20:35:38 2026 +0700
+
+    SpecKit constitution, gitignore config
+
+commit e4b1d1622842b0af9bc8861d5fbc6b500cfc1ec9
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Fri Oct 23 12:24:07 2026 +0700
+
+    Update PA1 report
+
+commit 4e2bb004357801c1c4e7ce06622cf06126b98abe
+Author: kirahuhu <phamlamquyen1707@gmail.com>
+Date:   Thu Oct 22 05:03:48 2026 +0700
+
+    jira, md
+
+commit 39ee1757fbab495e6eef6fad0de25e736c410900
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Mon Oct 19 20:21:18 2026 +0700
+
+    SpecKit config
+
+commit 8709f346e0aade4bfc44ce519af8bbcd1988ede9
+Author: WadeWartz <phtung777@gmail.com>
+Date:   Mon Oct 19 19:49:47 2026 +0700
+
+    Folder structure

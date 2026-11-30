@@ -4,8 +4,15 @@ Pydantic schemas for Photo data transfer objects (DTOs).
 
 import uuid
 from datetime import datetime
-from typing import Optional, List
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal, Optional, List
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class CanvasMetadata(BaseModel):
+    """Persisted editor selections associated with the exported photo."""
+
+    frame_id: Optional[uuid.UUID] = None
+    filter: Literal["original", "warm", "monochrome"] = "original"
 
 
 class PhotoCreateRequest(BaseModel):
@@ -14,10 +21,24 @@ class PhotoCreateRequest(BaseModel):
     event_id: Optional[uuid.UUID] = None
     event_code: Optional[str] = Field(default=None, max_length=10)
     uploader_name: str = Field(..., min_length=1, max_length=60, description="Display name of the photographer")
-    image_data: str = Field(..., min_length=10, description="Data URL or image URL of the captured photo")
+    image_data: str = Field(
+        ...,
+        min_length=30,
+        max_length=21_000_000,
+        description="Base64 image data URL exported by the photo editor",
+    )
     thumbnail_data: Optional[str] = Field(default=None, description="Optional thumbnail image data")
     layout_type: str = Field(default="single", pattern="^(1x4|2x2|polaroid|single)$")
     guest_session_id: Optional[uuid.UUID] = None
+    canvas_metadata: Optional[CanvasMetadata] = None
+
+    @model_validator(mode="after")
+    def require_event_identifier(self) -> "PhotoCreateRequest":
+        if not self.event_id and not (self.event_code and self.event_code.strip()):
+            raise ValueError("event_id or event_code is required.")
+        if self.event_code is not None:
+            self.event_code = self.event_code.strip().upper()
+        return self
 
 
 class PhotoRead(BaseModel):
@@ -34,6 +55,7 @@ class PhotoRead(BaseModel):
     status: str
     is_favorite: bool
     created_at: datetime
+    canvas_metadata: Optional[dict] = None
 
     model_config = ConfigDict(from_attributes=True)
 

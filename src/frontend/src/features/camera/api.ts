@@ -1,11 +1,16 @@
 import { api } from "@/lib/api";
+import type { LayoutId } from "@/features/studio/api";
 
 export interface SavePhotoPayload {
   eventCode?: string;
   eventId?: string;
   uploaderName: string;
   imageData: string;
-  layoutType?: "1x4" | "2x2" | "polaroid" | "single";
+  layoutType: LayoutId;
+  canvasMetadata: {
+    frame_id: string | null;
+    filter: "original" | "warm" | "monochrome";
+  };
 }
 
 export interface PhotoItem {
@@ -15,9 +20,10 @@ export interface PhotoItem {
   uploader_name: string;
   image_url: string;
   thumbnail_url: string;
-  layout_type: string;
+  layout_type: LayoutId;
   status: string;
   created_at: string;
+  canvas_metadata: SavePhotoPayload["canvasMetadata"] | null;
 }
 
 /**
@@ -29,7 +35,8 @@ export async function uploadPhoto(payload: SavePhotoPayload): Promise<PhotoItem>
     event_id: payload.eventId,
     uploader_name: payload.uploaderName,
     image_data: payload.imageData,
-    layout_type: payload.layoutType ?? "single",
+    layout_type: payload.layoutType,
+    canvas_metadata: payload.canvasMetadata,
   });
   const data = response.data.data ?? response.data;
   return data;

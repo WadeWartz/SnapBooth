@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { Photo } from "@/components/Photo";
 import CameraCapture from "@/features/camera/CameraCapture";
 import { fetchEventPhotos, type PhotoItem } from "@/features/camera/api";
+import LayoutFramePicker, { type StudioSelection } from "@/features/studio/LayoutFramePicker";
 
 const placeholderImages = ["/landing/p1.jpg", "/landing/p2.jpg", "/landing/p3.jpg"];
 
@@ -11,6 +12,8 @@ export default function EventPage() {
   const { code = "DEMO2026" } = useParams();
   const [nickname, setNickname] = useState("");
   const [showCamera, setShowCamera] = useState(false);
+  const [showStudio, setShowStudio] = useState(false);
+  const [studioSelection, setStudioSelection] = useState<StudioSelection | null>(null);
   const [albumPhotos, setAlbumPhotos] = useState<PhotoItem[]>([]);
   const [isLoadingPhotos, setIsLoadingPhotos] = useState(false);
 
@@ -72,8 +75,8 @@ export default function EventPage() {
                   <Camera className="size-5" />
                 </span>
                 <div>
-                  <p className="text-sm font-extrabold">Functional Group 3.4 - Camera Capture</p>
-                  <p className="text-xs text-plum/60">Xem trước trực tiếp, đếm ngược 3s/5s/10s, chụp và lưu CSDL.</p>
+                  <p className="text-sm font-extrabold">Photobooth Studio</p>
+                  <p className="text-xs text-plum/60">Chọn bố cục, khung, chụp ảnh và chỉnh sửa trước khi lưu.</p>
                 </div>
               </div>
 
@@ -93,7 +96,7 @@ export default function EventPage() {
 
                 <button
                   type="button"
-                  onClick={() => setShowCamera(true)}
+                  onClick={() => setShowStudio(true)}
                   disabled={!nickname.trim()}
                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white shadow-md hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -104,7 +107,7 @@ export default function EventPage() {
 
               <p className="mt-4 flex items-center gap-1.5 text-xs text-plum/60">
                 <Sparkles className="size-3.5 text-brand" />
-                Không cần đăng nhập tài khoản. Chụp xong ảnh tự động lưu vào cơ sở dữ liệu.
+                Không cần đăng nhập. Ảnh đã chỉnh sửa được lưu vào album sự kiện.
               </p>
             </div>
           </section>
@@ -179,13 +182,28 @@ export default function EventPage() {
         </div>
       </main>
 
-      {/* Camera Capture Modal */}
+      {showStudio && (
+        <LayoutFramePicker
+          onContinue={(selection) => {
+            setStudioSelection(selection);
+            setShowStudio(false);
+            setShowCamera(true);
+          }}
+          onClose={() => setShowStudio(false)}
+        />
+      )}
+
+      {/* Camera Capture and Photo Editor */}
       {showCamera && (
         <CameraCapture
           eventCode={code}
           uploaderName={nickname}
+          selection={studioSelection}
           onPhotoSaved={handlePhotoSaved}
-          onClose={() => setShowCamera(false)}
+          onClose={() => {
+            setShowCamera(false);
+            setStudioSelection(null);
+          }}
         />
       )}
     </div>

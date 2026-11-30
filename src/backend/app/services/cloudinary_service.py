@@ -20,6 +20,35 @@ except ImportError:  # pragma: no cover - fallback when SDK is not installed loc
 
 from app.core.config import settings
 
+
+class PhotoUploadError(RuntimeError):
+    """Cloudinary rejected or failed to upload a finalized guest photo."""
+
+
+def _photo_storage_configuration_error() -> Optional[str]:
+    """Return a safe configuration error when required Cloudinary values are absent or sample values."""
+    placeholders = {
+        "CLOUDINARY_CLOUD_NAME": {"your_cloud_name", "demo"},
+        "CLOUDINARY_API_KEY": {"your_api_key"},
+        "CLOUDINARY_API_SECRET": {"your_api_secret"},
+    }
+    values = {
+        "CLOUDINARY_CLOUD_NAME": settings.CLOUDINARY_CLOUD_NAME,
+        "CLOUDINARY_API_KEY": settings.CLOUDINARY_API_KEY,
+        "CLOUDINARY_API_SECRET": settings.CLOUDINARY_API_SECRET,
+    }
+    if not _HAS_CLOUDINARY:
+        return "Cloudinary SDK is unavailable."
+    for name, value in values.items():
+        if not value or value.strip().casefold() in placeholders[name]:
+            return (
+                "Photo storage is not configured with real Cloudinary credentials. "
+                "Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and "
+                "CLOUDINARY_API_SECRET in the backend environment."
+            )
+    return None
+
+
 # ---------------------------------------------------------------------------
 # SDK initialisation — executed once at module import time.
 # ---------------------------------------------------------------------------
@@ -80,6 +109,26 @@ async def upload_asset_image(
         invalidate=True,
     )
     return result
+
+
+async def upload_photo_image(file_bytes: bytes, public_id: str) -> dict:
+    """Upload a finalized guest photo; unlike asset mocks, this requires real storage."""
+    configuration_error = _photo_storage_configuration_error()
+    if configuration_error:
+        raise RuntimeError(configuration_error)
+
+    try:
+        return await asyncio.to_thread(
+            cloudinary.uploader.upload,
+            file_bytes,
+            public_id=public_id,
+            folder="snapbooth/photos",
+            resource_type="image",
+            overwrite=False,
+            unique_filename=False,
+        )
+    except cloudinary.exceptions.Error as exc:
+        raise PhotoUploadError("Cloudinary photo upload failed.") from exc
 
 
 async def delete_asset_image(public_id: str) -> dict:

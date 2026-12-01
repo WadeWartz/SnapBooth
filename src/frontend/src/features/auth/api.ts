@@ -11,12 +11,15 @@ export async function registerHost({ fullName, email, password }: RegisterValues
   return data;
 }
 
-/** POST /api/auth/login → { access_token, user: { id, full_name, email, role } } */
-export async function loginHost({ email, password }: LoginValues): Promise<{ token: string; user: AuthUser }> {
+/** Authenticate against the versioned API and unwrap its success envelope. */
+export async function loginHost({ email, password, remember }: LoginValues): Promise<{ token: string; user: AuthUser }> {
   try {
-    const { data } = await api.post("/auth/login", { email, password });
+    const versioned = api.defaults.baseURL?.replace(/\/$/, "").endsWith("/v1");
+    const { data: { data } } = await api.post<{
+      data: { access_token: string; user: { id: string; full_name: string; email: string; role: AuthUser["role"] } };
+    }>(versioned ? "/auth/login" : "/v1/auth/login", { email, password, remember_me: remember });
     const u = data.user;
-    return { token: data.access_token, user: { id: String(u.id), fullName: u.full_name, email: u.email, role: u.role } };
+    return { token: data.access_token, user: { id: u.id, fullName: u.full_name, email: u.email, role: u.role } };
   } catch (e) {
     if (axios.isAxiosError(e) && e.response?.status === 401) throw new Error("Email hoặc mật khẩu chưa đúng.");
     throw e;

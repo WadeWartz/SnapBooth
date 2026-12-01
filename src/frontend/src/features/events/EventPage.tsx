@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ArrowRight, Camera, Heart, Images, LockKeyhole, QrCode } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Photo } from "@/components/Photo";
 
 const photos = [1, 2, 3, 4, 1, 3];
+const Studio = lazy(() => import("../studio/Studio"));
 
 export default function EventPage() {
   const { code = "EVENT" } = useParams();
   const [nickname, setNickname] = useState("");
   const [started, setStarted] = useState(false);
+  if (started) return <Suspense fallback={<p className="p-8">Đang mở studio…</p>}>
+    <Studio code={code} onClose={() => setStarted(false)} />
+  </Suspense>;
 
   return (
     <div className="min-h-screen bg-cream">
@@ -36,7 +40,6 @@ export default function EventPage() {
               <button type="button" onClick={() => setStarted(true)} disabled={!nickname.trim()} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50">
                 {started ? "Đã sẵn sàng" : "Bắt đầu chụp"} <ArrowRight className="size-4" />
               </button>
-              {started && <p className="mt-3 text-center text-xs font-bold text-brand">Khu vực camera sẽ được mở ở bước tiếp theo.</p>}
             </div>
           </section>
           <section className="rounded-3xl bg-plum p-5 text-white">

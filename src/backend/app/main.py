@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.health import router as health_router
+from app.api.v1.layouts import router as studio_router
 from app.api.v1.router import api_v1_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
@@ -35,6 +36,7 @@ def create_app() -> FastAPI:
 
     # Include API Routers
     application.include_router(api_v1_router)
+    application.include_router(studio_router, prefix="/api", include_in_schema=False)
     application.include_router(
         health_router, prefix=f"{settings.API_V1_STR}/health", tags=["health"]
     )

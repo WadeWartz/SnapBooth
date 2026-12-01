@@ -1,3 +1,6 @@
+"""
+Photo endpoints for camera captures, multipart uploads, and event album retrieval.
+"""
 
 import uuid
 from datetime import datetime, timezone
@@ -7,15 +10,15 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import require_guest
+from app.core.responses import success_response
 from app.db.session import get_db
 from app.models.event import Event
 from app.models.guest_session import GuestSession
 from app.models.photo import Photo
-from app.services import cloudinary_service, event_service
-from app.core.responses import success_response
+from app.schemas.photo import PhotoCreateRequest
+from app.services import cloudinary_service, event_service, photo_service
 
-
-router = APIRouter(tags=["Photos"])
+router = APIRouter(prefix="/photos", tags=["Photos"])
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -33,7 +36,7 @@ ALLOWED_LAYOUTS = {
 }
 
 
-@router.post("/photos/upload", status_code=status.HTTP_201_CREATED)
+@router.post("/upload", status_code=status.HTTP_201_CREATED)
 async def upload_guest_photo(
     file: UploadFile = File(...),
     layout_type: str = Form(default="1x4"),
@@ -171,4 +174,36 @@ async def upload_guest_photo(
         },
         message="Photo uploaded successfully.",
         status_code=status.HTTP_201_CREATED,
+    )
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, summary="Capture and Persist Photo")
+async def create_photo(
+    payload: PhotoCreateRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Save a freshly captured photo strip/frame into the PostgreSQL database.
+    """
+    result = await photo_service.create_photo(db, payload)
+    return success_response(
+        data=result,
+        message="Photo captured and saved to event album successfully",
+        status_code=status.HTTP_201_CREATED,
+    )
+
+
+@router.get("/event/{event_id_or_code}", status_code=status.HTTP_200_OK, summary="List Event Photos")
+async def list_event_photos(
+    event_id_or_code: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Retrieve all photos associated with a specific event.
+    """
+    photos = await photo_service.get_event_photos(db, event_id_or_code)
+    return success_response(
+        data=photos,
+        message="Event photos retrieved successfully",
+        status_code=status.HTTP_200_OK,
     )

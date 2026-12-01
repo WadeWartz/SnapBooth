@@ -126,8 +126,8 @@ async def seed_assets(session, admin_user: User):
             "name": "Vintage Polaroid Frame",
             "public_id": "assets/frames/vintage_polaroid_01",
             "type": "frame",
-            "file_url": "https://res.cloudinary.com/demo/image/upload/snapbooth/frames/vintage_polaroid.png",
-            "preview_url": "https://res.cloudinary.com/demo/image/upload/snapbooth/frames/vintage_polaroid_thumb.png",
+            "file_url": "/frames/vintage-polaroid.svg",
+            "preview_url": "/frames/vintage-polaroid.svg",
             "tags": {
                 "mood": ["nostalgic", "classic"],
                 "occasion": ["party", "anniversary"],
@@ -141,8 +141,8 @@ async def seed_assets(session, admin_user: User):
             "name": "Cyberpunk Neon Frame",
             "public_id": "assets/frames/cyberpunk_neon_02",
             "type": "frame",
-            "file_url": "https://res.cloudinary.com/demo/image/upload/snapbooth/frames/cyberpunk_neon.png",
-            "preview_url": "https://res.cloudinary.com/demo/image/upload/snapbooth/frames/cyberpunk_neon_thumb.png",
+            "file_url": "/frames/cyberpunk-neon.svg",
+            "preview_url": "/frames/cyberpunk-neon.svg",
             "tags": {
                 "mood": ["energetic", "vibrant"],
                 "occasion": ["party", "nightout"],
@@ -162,7 +162,12 @@ async def seed_assets(session, admin_user: User):
             session.add(asset)
             print(f"    [+] Created Asset: {item['name']} ({item['public_id']})")
         else:
-            print(f"    [-] Asset already exists: {item['public_id']}")
+            if item["type"] == "frame":
+                existing.file_url = item["file_url"]
+                existing.preview_url = item["preview_url"]
+                print(f"    [~] Updated sample frame URL: {item['public_id']}")
+            else:
+                print(f"    [-] Asset already exists: {item['public_id']}")
 
 
 async def run_seed():

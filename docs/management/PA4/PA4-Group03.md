@@ -40,18 +40,23 @@
 
 ### 1. Revision Overview & Consistency Alignment
 
-Following the PA3-2026 submission, the Use-Case Model and Use-Case Specifications (`UC01`–`UC12`) were reviewed and revised to ensure full consistency with the **Vision Document**, the **actual implemented backend/frontend codebase** (`SB-62`, `SB-63`, `SB-64`, Camera Capture), and the **PA4 Sprint 4 deliverables (Feature 5: Layout & Frame Selection and Feature 6: Photo Editor)**:
+Following the PA3-2026 TA feedback and internal consistency checks against the **Vision Document**, **Spec Kit specifications**, and the **actual implemented backend/frontend codebase**, the Use-Case Model and Use-Case Specifications (`UC01`–`UC12`) were revised to resolve every identified gap:
 
-1. **System-Wide Use-Case Traceability & Delivery Status:** Explicitly mapped each Use Case (`UC01`–`UC12`) to its current implementation status (`Implemented`, `PA4 Target`, or `Scheduled Sprint 5`) and exact API/frontend routes so no planned Sprint 5 behavior is misrepresented as already implemented.
-2. **Alignment of `UC01`, `UC02`, `UC05`, `UC06`, and `UC11` with Implemented Endpoints:**
+1. **Addressing PA3 TA Feedback:**
+   - **Resolved `UC02` Spec-to-Code Drift:** Eliminated inconsistencies between `UC02`, `specs/005-camera-capture/spec.md`, and `CameraCapture.tsx` / `photos.py` (aligned countdown intervals `3s / 5s / 10s`, instant retake behavior, and backend persistence via both `POST /api/v1/photos` and `POST /api/v1/photos/upload`).
+   - **Tightened Alternative Flows for `UC08`, `UC09`, `UC10`, and `UC12`:** Added missing branch conditions, step-level triggers, and recovery paths (e.g., `UC08` Guest vs. Host ZIP access & report cancellation, `UC09` manual tab switch & empty prompt guard, `UC10` `is_moderated = False` auto-approve bypass & restoring hidden photos, `UC12` Host search/filter & already-deleted photo reports).
+   - **Standardized Error & Alternative UI States:** Documented explicit UI error/alternative states across `UC02`, `UC03`, `UC08`–`UC10`, and `UC12` (camera permission denied alert, empty album state, AI fallback banner, 20-sticker cap toast, and Admin self-suspension/`403` warning) rather than only happy-path mockups.
+   - *(Note on PA3 Plan Feedback: Sprint 4–5 target dates, Jira task due dates, and full Build v0.4–v0.5 schedules are tracked in Sprint 4 Jira & Section F Weekly Report.)*
+2. **System-Wide Use-Case Traceability & Delivery Status:** Explicitly mapped each Use Case (`UC01`–`UC12`) to its current implementation status (`Implemented`, `Scheduled Sprint 5`) and exact API/frontend routes.
+3. **Alignment of `UC01`, `UC02`, `UC05`, `UC06`, and `UC11` with Implemented Endpoints:**
    - **`UC01` (Guest Join & Onboarding):** Aligned with `/join` and `/e/:code` frontend routes and `POST /api/v1/events/join` issuing a `24h` scoped Guest JWT bound to `guest_id` and `event_id`.
-   - **`UC02` (Camera Studio, Capture & Retake):** Updated postconditions and upload flow to reflect actual `POST /api/v1/photos/upload` validation (`JPEG`/`PNG`/`WEBP`, `<= 5 MB`, valid `layout_type` in `{1x4, 2x2, polaroid, single}`, active `Event` state, and `GuestSession` verification) with Cloudinary + PostgreSQL persistence.
+   - **`UC02` (Camera Studio, Capture & Retake):** Updated postconditions and upload flow to reflect actual `POST /api/v1/photos/upload` (multipart validation: `JPEG`/`PNG`/`WEBP`, `<= 5 MB`, `layout_type` in `{1x4, 2x2, polaroid, single}`), `POST /api/v1/photos`, and `GET /api/v1/photos/event/{event_id_or_code}` (event album retrieval) with Cloudinary + PostgreSQL persistence.
    - **`UC05` (Host Authentication & Account):** Added Google OAuth 2.0 ID token verification (`POST /api/v1/auth/google`), refresh/logout flows, and `session_revision`-based immediate token revocation.
    - **`UC06` (Event Management Dashboard):** Aligned QR generation with in-memory `io.BytesIO` PNG streaming (`qrcode` + `Pillow`) and `Active | Locked | Archived` lifecycle enforcement.
-   - **`UC11` (Asset & Sticker Library):** Aligned with `SB-64` (`/api/v1/assets`) supporting `PNG`/`JPG`/`WEBP` (`<= 5 MB`), `JSONB` metadata tags with PostgreSQL GIN indexing, and frame retrieval for Feature 5.
-3. **Refinement of `UC03` for PA4 (Features 5 & 6):** Decomposed `UC03` into two clear sub-stages matching the Sprint 4 implementation scope:
-   - **Stage 1 — Layout & Frame Selection (Feature 5):** Querying available frames from the `assets` table and selecting a layout (`1x4`, `2x2`, `polaroid`, `single`) with live frame overlay preview.
-   - **Stage 2 — Canvas Photo Strip Editor (Feature 6):** Interactive Fabric.js / HTML5 Canvas editing (sticker drag/rotate/scale up to 20 stickers, custom text captions, color filters `Vintage | B&W | Warm | Pastel`, CORS-safe export) and final persistence via `POST /api/v1/photos/upload`.
+   - **`UC11` (Asset & Sticker Library):** Aligned with `SB-64` (`/api/v1/assets`) supporting `PNG`/`JPG`/`WEBP` (`<= 5 MB`), `JSONB` metadata tags with PostgreSQL GIN indexing, and frame retrieval for Feature 5 (`GET /api/v1/frames`).
+4. **Refinement of `UC03` for PA4 (Features 5 & 6):** Decomposed `UC03` into two clear sub-stages matching the Sprint 4 implementation:
+   - **Stage 1 — Layout & Frame Selection (Feature 5):** Querying supported layouts (`GET /api/v1/layouts`) and active frames (`GET /api/v1/frames`) from the `assets` table and selecting a layout (`1x4`, `2x2`, `polaroid`, `single`) with live frame overlay preview.
+   - **Stage 2 — Canvas Photo Strip Editor (Feature 6):** Interactive Fabric.js (`6.9.1`) / HTML5 Canvas editing (sticker drag/rotate/scale up to 20 stickers, custom text captions, color filters `Vintage | B&W | Warm | Pastel`, CORS-safe export) and final persistence via `POST /api/v1/photos/upload` or `POST /api/v1/photos`.
 
 ### 2. Revised System-Wide Use-Case Summary Matrix
 
@@ -59,7 +64,7 @@ Following the PA3-2026 submission, the Use-Case Model and Use-Case Specification
 |---|---|---|---|---|
 | **UC01** | Guest Join & Onboarding | Guest | Photobooth Experience | Implemented (`SB-63`) |
 | **UC02** | Camera Studio, Capture & Retake | Guest | Photobooth Experience | Implemented (`PA3`) |
-| **UC03** | Layout, Frame Selection & Canvas Photo Strip Editor | Guest | Photobooth Experience | **PA4 Target (Features 5 & 6)** |
+| **UC03** | Layout, Frame Selection & Canvas Photo Strip Editor | Guest | Photobooth Experience | **Implemented (PA4 Features 5 & 6)** |
 | **UC04** | Final Export & Sharing | Guest | Photobooth Experience | Partial (Local Download) / Sprint 5 (Share Link) |
 | **UC05** | Host Authentication & Account | Host | Host & Event Management | Implemented (`SB-62`) |
 | **UC06** | Event Management Dashboard | Host | Host & Event Management | Implemented (`SB-63`) |
@@ -72,30 +77,34 @@ Following the PA3-2026 submission, the Use-Case Model and Use-Case Specification
 
 ### 3. Revised Use-Case Specifications (Key PA4 Updates)
 
-#### 3.1. Revised `UC02`: Camera Studio, Capture & Retake (Implementation Alignment)
-- **Preconditions:** Guest holds a valid `24h` Guest JWT (`require_guest`) for an `Active` event (`deleted_at IS NULL`); browser runs in a secure context (`HTTPS` or `localhost`) with `getUserMedia` permission.
-- **Postconditions (Success):** Captured photo(s) are either passed to the Layout & Photo Editor (`UC03`) or persisted directly via `POST /api/v1/photos/upload` (`image/jpeg`, `image/png`, `image/webp`, `<= 5 MB`, `layout_type` in `1x4 | 2x2 | polaroid | single`) to Cloudinary and the PostgreSQL `photos` table.
-- **Revised Exception Flows:**
+#### 3.1. Revised `UC02`: Camera Studio, Capture & Retake (Spec-to-Code Alignment)
+- **Preconditions:** Guest accesses `/e/:code` with a nickname (or holds a valid `24h` Guest JWT via `require_guest` for an `Active` event); browser runs in a secure context (`HTTPS` or `localhost`) with `navigator.mediaDevices.getUserMedia` permission.
+- **Basic Flow Updates (Aligned with `specs/005-camera-capture/spec.md` & `CameraCapture.tsx`):**
+  - **Countdown Options:** Supports **`3s`, `5s`, and `10s`** countdown timers (replaces the PA3 `3s/5s`-only draft), disabling capture controls while counting down and rendering a visual flash on capture.
+  - **Mirror & Retake:** Mirror mode is enabled by default with a real-time toggle; Guests can immediately discard and retake unsatisfactory shots before saving.
+- **Postconditions (Success):** Captured photo(s) are either passed to the Layout & Photo Editor (`UC03`) or persisted directly via `POST /api/v1/photos` or `POST /api/v1/photos/upload` (`image/jpeg`, `image/png`, `image/webp`, `<= 5 MB`, `layout_type` in `1x4 | 2x2 | polaroid | single`) to Cloudinary and the PostgreSQL `photos` table, immediately appearing in the live Event Album (`GET /api/v1/photos/event/{event_id_or_code}`).
+- **Revised Exception & UI Error States:**
+  - **E1 (UI Error State — Camera Permission Denied):** Displays an inline alert instructing the Guest to enable browser camera permissions instead of failing silently.
   - **E4 — Invalid File Type or Oversized Upload:** Backend rejects non-`JPEG/PNG/WEBP` MIME types (`400 Bad Request`) or files exceeding `5 MB` (`413 Payload Too Large`).
   - **E5 — Expired/Invalid Guest Session or Closed Event:** Backend rejects uploads if `GuestSession` is missing (`401 Unauthorized`) or the event is no longer `Active` (`403 Forbidden`).
 
 #### 3.2. Revised `UC03`: Layout, Frame Selection & Canvas Photo Strip Editor (PA4 Features 5 & 6)
 - **Use Case ID:** `UC03`
 - **Primary Actor:** Event Attendee (`Guest`)
-- **Secondary Actors:** Cloudinary Media CDN (`crossOrigin="anonymous"`), SnapBooth Backend API (`/api/v1/assets`, `/api/v1/photos/upload`)
+- **Secondary Actors:** Cloudinary Media CDN (`crossOrigin="anonymous"`), SnapBooth Backend API (`/api/v1/layouts`, `/api/v1/frames`, `/api/v1/assets`, `/api/v1/photos`)
 - **Brief Description:** Allows a Guest to select a photostrip layout (`1x4`, `2x2`, `polaroid`, `single`) and themed frame overlay fetched from the system `assets` library (Feature 5), then customize the composite strip on an interactive Fabric.js HTML5 Canvas with stickers, text captions, and color filters before exporting and persisting the final image (Feature 6).
 - **Preconditions:**
   1. Guest has a valid `GuestSession` JWT for an `Active` event (`UC01`).
   2. Raw photo(s) have been captured or uploaded in Camera Studio (`UC02`).
   3. Frame and sticker assets in Cloudinary serve CORS headers (`crossOrigin="anonymous"`) to prevent tainted canvas export errors.
 - **Postconditions:**
-  - **Success:** The composite `PNG`/`JPEG` photostrip is exported from the Canvas, uploaded to `POST /api/v1/photos/upload`, stored on Cloudinary, and recorded in PostgreSQL `photos` with `event_id`, `guest_session_id`, and `layout_type`.
+  - **Success:** The composite `PNG`/`JPEG` photostrip is exported from the Canvas, persisted via `POST /api/v1/photos/upload` or `POST /api/v1/photos`, stored on Cloudinary, and recorded in PostgreSQL `photos` with `event_id`, `guest_session_id`, and `layout_type` (retrievable via `GET /api/v1/photos/event/{event_id_or_code}`).
   - **Failure:** If upload or asset loading fails, the user is notified while preserving their current Canvas state in browser memory for retry or local download.
 - **Basic Flow:**
 
 | Step | Actor (`Guest`) | System Response (`SnapBooth`) |
 |:---:|---|---|
-| 1 | Guest proceeds from Camera Capture (`UC02`) to Layout & Frame Selection. | System fetches available frames from Backend (`GET /api/v1/assets`) and renders layout options (`1x4`, `2x2`, `polaroid`, `single`). |
+| 1 | Guest proceeds from Camera Capture (`UC02`) to Layout & Frame Selection. | System fetches supported layouts (`GET /api/v1/layouts`) and active frames (`GET /api/v1/frames`) from Backend and renders layout options (`1x4`, `2x2`, `polaroid`, `single`). |
 | 2 | Guest selects a layout and themed frame overlay. | System composites the captured shots into the chosen layout and previews the frame in real time. |
 | 3 | Guest enters the Photo Editor (Fabric.js Canvas). | System initializes the interactive Canvas with the selected layout/frame and loads available stickers. |
 | 4 | Guest adds stickers (drag/rotate/scale, max `20`), enters custom text captions, and optionally applies a color filter (`Vintage`, `B&W`, `Warm`, `Pastel`). | System updates Canvas layers in real time without lag and enforces the 20-sticker cap. |
@@ -119,6 +128,27 @@ Following the PA3-2026 submission, the Use-Case Model and Use-Case Specification
 - **`UC05` (Host Authentication & Account):** Added `POST /api/v1/auth/google` (Google OAuth 2.0 ID token login), `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, and `session_revision` validation across protected routes (`require_host`, `require_admin`).
 - **`UC06` (Event Management Dashboard):** Clarified that event QR codes are generated dynamically in RAM (`io.BytesIO`) by `event_service.py` without filesystem writes, and event join validation enforces `Event.deleted_at IS NULL` and `Active` status.
 - **`UC11` (Asset & Sticker Library):** Clarified that `assets.py` stores `JSONB` aesthetic tags indexed via PostgreSQL GIN index and validates uploaded assets (`PNG`, `JPG`, `WEBP`, `<= 5 MB`) before offloading to `cloudinary_service.py`, serving both stickers (Feature 6) and frames (Feature 5).
+
+#### 3.4. Tightened Alternative Flows & Error/Alt UI States for `UC08`, `UC09`, `UC10`, and `UC12`
+To address PA3 TA feedback regarding incomplete alternative flows and missing error/alternative UI states in `UC08`–`UC10` and `UC12`, the following flows and UI states are formally added:
+
+- **`UC08` (Event Album & Bulk ZIP Download):**
+  - **Alt 2b — Cancel Violation Report:** Inside the Report dialog (Alt 2a), if the user clicks *Cancel* or closes the modal, no report is persisted and the Lightbox remains open.
+  - **Alt 4b — Guest Attempts Bulk ZIP Download (`BR-08.4` Enforcement):** Unauthenticated Guests do not see the *"Download Full Album (ZIP)"* button; if the endpoint is invoked without a valid Host JWT, Backend returns `403 Forbidden`.
+  - **Exc 4b — Partial Image Fetch Failure During ZIP Streaming:** If a single Cloudinary asset returns `404`/timeout during `io.BytesIO` assembly, the server skips the missing file, logs a warning, and completes the `.zip` stream for all remaining valid photos while notifying the Host.
+  - **UI Error/Alt States:** Empty Album state (*"No photos in this event yet"*, disabled ZIP button) and Report Submission Error toast.
+- **`UC09` (AI Concept Advisor Bar):**
+  - **Alt 1a — Switch Back to Manual Sticker Browsing:** At any time before or after submitting a prompt, the Guest can switch from *"AI Magic"* back to the standard categorized sticker drawer without losing canvas edits.
+  - **Alt 2b — Empty or Short Prompt Guard:** If the Guest clicks *"Recommend for Me"* with an empty or `< 3`-character prompt, the client blocks the Groq API call and displays an inline validation hint (*"Please describe your event or select a quick chip"*).
+  - **UI Error/Alt States:** AI Timeout Fallback Banner (*"AI assistant is busy. Showing our most popular stickers for you"*) and No-Match Default Party Tray state.
+- **`UC10` (Host Real-Time Moderation & Venue Live Wall):**
+  - **Alt 1a — Unmoderated Auto-Approve Mode (`is_moderated = False`):** When pre-moderation is disabled on the event, newly uploaded photos bypass the `Pending` queue with `status = 'approved'` and emit `new_photo_approved` immediately to the Live Wall.
+  - **Alt 5b — Restore Previously Hidden Photo:** Inside the `Hidden` tab, the Host clicks *"Restore / Approve"* on a hidden photo; the system updates `status = 'approved'`, logs the reversal, and broadcasts `new_photo_approved` to restore it to the Live Wall.
+  - **UI Error/Alt States:** WebSocket Disconnected / Reconnecting banner on the Live Wall and Empty `Pending` Queue state.
+- **`UC12` (System Admin Governance):**
+  - **Alt 2a — Filter & Search Hosts Before Action:** Admin filters the Host table by status (`All`, `Active`, `Banned`) or searches by name/email before opening the Suspend/Unban confirmation modal.
+  - **Alt 7b — Report on Already-Deleted Photo:** If a reported photo was already removed by the Event Host (`is_deleted = True`) before Admin review, clicking *"Resolve / Dismiss"* marks the report `Resolved` without throwing a `404` error.
+  - **UI Error/Alt States:** `403 Forbidden` Access Denied screen for non-admin users and Self-Suspension Warning modal (*"You cannot suspend your own administrator account"*).
 
 ---
 
@@ -163,7 +193,7 @@ flowchart TB
 
         web_app["💻 <b>Web App (SPA)</b><br/>[Container: React 19, TypeScript, Vite 6, Tailwind v4]<br/>UI for Landing, Auth, Event Dashboard, Guest Join,<br/>Camera Capture, Layout/Frame Selector & Photo Editor"]:::container
 
-        api_server["⚙️ <b>FastAPI Server</b><br/>[Container: Python 3, FastAPI, Uvicorn ASGI, SQLAlchemy Async]<br/>REST API (/api/v1): Auth/RBAC, Users, Events & QR,<br/>Assets/Frames & Photo Upload Persistence"]:::container
+        api_server["⚙️ <b>FastAPI Server</b><br/>[Container: Python 3, FastAPI, Uvicorn ASGI, SQLAlchemy Async]<br/>REST API (/api/v1): Auth/RBAC, Users, Events & QR,<br/>Layouts/Frames, Assets & Photo Persistence"]:::container
 
         postgres_db[("🗄️ <b>PostgreSQL Database</b><br/>[ContainerDb: PostgreSQL 16 Alpine, Alembic]<br/>Stores Users, Events, Guest Sessions, Photos,<br/>Assets/JSONB Tags (GIN Index) & Audit Tables")]:::database
     end
@@ -198,6 +228,7 @@ flowchart TB
 - **Technology / Framework:**
   - **Core UI & Bundler:** React 19 (`19.1.0`), TypeScript (`~5.8.3`), Vite 6 (`6.3.5`).
   - **Styling & UI Primitives:** Tailwind CSS v4 (`4.1.7`), `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `sonner`.
+  - **Canvas & Photo Editing:** **Fabric.js** (`^6.9.1`), HTML5 Canvas API.
   - **Routing, State & Forms:** React Router v7 (`7.6.2`), Zustand v5 (`5.0.5`), React Hook Form + Zod, Axios (`1.8.4`).
 - **Communication Protocols:**
   - **To FastAPI Server:** `HTTPS / REST` (`application/json` for business operations and `multipart/form-data` for uploading photos and custom assets), authenticated via `Authorization: Bearer <JWT>`.
@@ -205,10 +236,10 @@ flowchart TB
 
 #### 2.2. FastAPI Server (REST API Backend)
 - **Responsibility:**
-  - Central stateless application container exposing `/api/v1` endpoints (`auth`, `users`, `events`, `assets`, `photos`, `health`), enforcing input validation, authentication, and RBAC (`guest`, `host`, `admin`).
+  - Central stateless application container exposing `/api/v1` endpoints (`auth`, `users`, `events`, `layouts`, `assets`, `photos`, `health`), enforcing input validation, authentication, and RBAC (`guest`, `host`, `admin`).
   - **Authentication & RBAC (`auth`, `users`):** Manages registration, login, Google OAuth verification, password reset workflows, `bcrypt` password hashing, HS256 JWT issuance/verification, and instant token revocation via `session_revision`.
   - **Session & Event Lifecycle (`events`):** Manages Event CRUD, unique join codes, in-memory QR code PNG rendering (`qrcode` + `Pillow` + `io.BytesIO`), and `guest_sessions`.
-  - **Asset & Photo Pipeline (`assets`, `photos`):** Manages sticker/frame uploads and GIN-indexed tag queries (`assets.tags`), validates incoming photo uploads (`JPEG`/`PNG`/`WEBP`, `<= 5 MB`, valid `1x4`/`2x2`/`polaroid`/`single` layout), offloads binary storage to Cloudinary, and persists metadata in PostgreSQL.
+  - **Layouts, Assets & Photo Pipeline (`layouts`, `assets`, `photos`):** Serves layout definitions (`GET /api/v1/layouts`) and active frames (`GET /api/v1/frames`), manages sticker/frame uploads and GIN-indexed tag queries (`assets.tags`), handles photo creation (`POST /api/v1/photos`), multipart upload validation (`POST /api/v1/photos/upload` — `JPEG`/`PNG`/`WEBP`, `<= 5 MB`, `1x4`/`2x2`/`polaroid`/`single`), event album retrieval (`GET /api/v1/photos/event/{event_id_or_code}`), Cloudinary storage offloading, and PostgreSQL metadata persistence.
 - **Technology / Framework:**
   - **Runtime & Web Framework:** Python 3, FastAPI (`>=0.115.0`), Uvicorn (`>=0.30.0`, ASGI).
   - **ORM & Validation:** SQLAlchemy 2.0 (Async), `asyncpg`, Alembic (`>=1.13.1`), Pydantic v2 & `pydantic-settings`.
@@ -248,11 +279,65 @@ flowchart TB
 1. **Guest Onboarding & Camera Capture (`UC01`–`UC02`):**
    `Guest` scans QR or enters event code in `Web App` → `FastAPI Server` validates active `Event` in `PostgreSQL` and issues a scoped `GuestSession` JWT → `Guest` captures photos via WebRTC `getUserMedia`.
 2. **Layout/Frame Selection & Photo Editor Upload (`UC03`):**
-   `Guest` selects a layout (`1x4`, `2x2`, `polaroid`, `single`) and frame in `Web App` (fetched from `FastAPI Server` `/api/v1/assets` & `Cloudinary` CDN), decorates the strip in the Canvas Photo Editor, and uploads the final image via `HTTPS multipart/form-data` to `POST /api/v1/photos/upload` → `FastAPI Server` validates the guest session, event state, MIME type, and `<= 5 MB` size limit, uploads to `Cloudinary`, and saves the `Photo` record in `PostgreSQL`.
+   `Guest` selects a layout (`1x4`, `2x2`, `polaroid`, `single`) and frame in `Web App` (fetched from `FastAPI Server` `/api/v1/layouts`, `/api/v1/frames`, and `Cloudinary` CDN), decorates the strip in the Fabric.js Canvas Photo Editor, and persists the final image via `POST /api/v1/photos/upload` (or `POST /api/v1/photos`) → `FastAPI Server` validates the payload, uploads to `Cloudinary`, and saves the `Photo` record in `PostgreSQL` (displayed in the Event Album via `GET /api/v1/photos/event/{event_id_or_code}`).
 
 ### 5. C4 Model — Level 3: Component Diagrams (Frontend & Backend)
 
 #### 5.1. Frontend Container — Component Diagram
+
+**Performed by:** Trần Quang Minh | **Reviewed by:** All members of Group 03 | **Edited by:** Trần Quang Minh, Phạm Nguyễn Thanh Tùng
+
+The SnapBooth frontend (`src/frontend/src/`) is a React 19 and TypeScript application built with Vite 6. It runs in the browser, where hosts sign in (`Host Auth`, `DashboardPage`) and guests enter an event (`JoinPage`, `EventPage`), select layouts/frames (`LayoutFramePicker`), capture photos (`CameraCapture` / `Studio`), edit a strip on a Fabric.js canvas (`Editor`), and upload or download the final result. The frontend calls the FastAPI backend over HTTP (`/api/v1`) for authentication, layouts/frames, sticker/frame assets, and event photo persistence.
+
+```mermaid
+flowchart TB
+    subgraph FE["SnapBooth Frontend · Container · React 19 / TypeScript"]
+        NAV["Navigation & Event Entry<br/>(app/router.tsx, JoinPage)"]
+        AUTH["Host Auth & Dashboard<br/>(features/auth/*, DashboardPage)"]
+        ROOM["Event Room & Live Album<br/>(features/events/EventPage)"]
+        PICK["Layout & Frame Picker<br/>(features/studio/LayoutFramePicker)"]
+        CAM["Camera Capture & Composition<br/>(features/camera/*, features/studio/Studio)"]
+        EDIT["Fabric.js Photo Editor<br/>(features/studio/Editor, AssetPicker)"]
+        API["API Client & Auth Session<br/>(lib/api.ts, stores/authStore.ts)"]
+        DEMO["Album & Live Wall Preview<br/>(features/landing/LandingPage)"]
+
+        NAV -->|Shows preview on home page| DEMO
+        NAV -->|Opens host forms| AUTH
+        NAV -->|Checks dashboard token| API
+        NAV -->|Opens event by code| ROOM
+        AUTH -->|Submits forms / saves token| API
+        ROOM -->|Fetches saved event photos| API
+        ROOM -->|Opens layout & frame selector| PICK
+        PICK -->|Fetches layouts & frames| API
+        PICK -->|Passes layout & frame selection| CAM
+        ROOM -->|Opens Studio capture| CAM
+        CAM -->|Uploads captured strip| API
+        CAM -->|Passes photos & layout| EDIT
+        EDIT -->|Requests frames & stickers| API
+    end
+
+    BE["SnapBooth Backend<br/>(Container · FastAPI)"]
+    API -->|HTTPS / JSON| BE
+
+    classDef component fill:#eaf2fa,stroke:#345978,color:#142e45
+    classDef container fill:#29465d,stroke:#173044,color:#ffffff
+    class NAV,AUTH,ROOM,PICK,CAM,EDIT,API,DEMO component
+    class BE container
+    style FE fill:#f8fafc,stroke:#7890a2
+```
+
+Each box inside the frontend boundary represents a component or a group of closely related modules in `src/frontend/src/`. Read each arrow from the caller to the component it uses.
+
+| Frontend Component | Responsibility | Relationships |
+| --- | --- | --- |
+| **Navigation & Event Entry** (`app/router.tsx`, `features/join/JoinPage.tsx`) | Maps host and guest URLs (`/`, `/login`, `/register`, `/forgot-password`, `/join`, `/e/:code`, `/dashboard`). The join form normalizes the event code and opens `/e/:code`. | Shows **Album & Live Wall Preview** on the home page, opens **Host Auth & Dashboard** for account routes, and opens **Event Room & Live Album** for an event link. Reads the stored token from **API Client & Auth Session** before showing `/dashboard`. |
+| **Host Auth & Dashboard** (`features/auth/*`, `features/events/DashboardPage.tsx`) | Provides host registration, sign-in, password-recovery forms, and the authenticated Host dashboard. | Sends form data through **API Client & Auth Session**. After a successful login it saves the returned token and user profile in Zustand and navigates to `/dashboard`. |
+| **Event Room & Live Album** (`features/events/EventPage.tsx`) | Displays the event code, nickname input, studio launch actions, and the live event photo grid loaded from PostgreSQL (falling back to placeholder images when empty). | **Navigation & Event Entry** supplies the route. Fetches saved photos via **API Client & Auth Session** (`GET /api/v1/photos/event/{code}`), opens **Layout & Frame Picker** → **Camera Capture**, or launches **Studio** → **Fabric.js Photo Editor**. |
+| **Layout & Frame Picker** (`features/studio/LayoutFramePicker.tsx`, `features/studio/api.ts`) | Lets guests browse and select supported layouts (`single`, `2x2`, `1x4`, `polaroid`) and themed frame overlays before shooting. | Invoked by **Event Room & Live Album**; fetches `/api/v1/layouts` and `/api/v1/frames` via **API Client & Auth Session** and passes the chosen `StudioSelection` to **Camera Capture**. |
+| **Camera Capture & Composition** (`features/camera/CameraCapture.tsx`, `photoComposition.ts`, `features/studio/Studio.tsx`) | Opens the camera with `getUserMedia`, runs the countdown (`3s`/`5s`/`10s`), supports mirror toggle and local file selection, and composites multi-shot strips. | Receives `StudioSelection` or event code from **Event Room** / **Layout & Frame Picker**. Persists captured strips via `POST /api/v1/photos` (**API Client & Auth Session**) or passes ordered image URLs, layout, and draft state to **Fabric.js Photo Editor**. |
+| **Fabric.js Photo Editor** (`features/studio/Editor.tsx`, `AssetPicker.tsx`, `layout.ts`) | Composes the strip on a Fabric.js (`6.9.1`) canvas. Guests can apply frames, stickers, text, and filters (`Gốc`, `Vintage`, `B&W`, `Warm`, `Pastel`), undo/redo changes, and download a PNG. | Uses images and layout from **Camera Capture & Composition**. Its `AssetPicker` requests frames/stickers through **API Client & Auth Session** and returns the selected asset to the canvas. |
+| **API Client & Auth Session** (`lib/api.ts`, `stores/authStore.ts`) | The Axios client (`baseURL: /api/v1`) sends HTTP requests. The Zustand store holds the host token and profile in session or local storage according to "Remember me." | **Host Auth** writes the session and **Navigation & Event Entry** reads it. Attaches the bearer header, clears the session on HTTP `401`, and carries layout, frame, asset, and photo requests to **SnapBooth Backend**. |
+| **Album & Live Wall Preview** (`features/landing/LandingPage.tsx`, `components/Photo.tsx`) | Shows sample guest album and venue photo-wall previews on the landing page using bundled `/landing/p1.jpg`–`p4.jpg` images. | **Navigation & Event Entry** opens the landing page, which renders the preview grids using the shared `Photo` component. |
 
 #### 5.2. Backend Container — Component Diagram
 
@@ -350,7 +435,7 @@ flowchart TB
 
 - **Physical Client Device Nodes (`Guest Smartphone` & `Host/Admin Workstation`):** Execute the **Web App (SPA)** in modern browsers (iOS Safari `>= 16`, Android Chrome `>= 110`, Desktop Chrome/Edge/Firefox/Safari), handling local WebRTC capture and HTML5 Canvas / Fabric.js editing. Communicate over `HTTPS (:443)` in production or `HTTP` on `localhost`.
 - **Frontend Hosting Node (`Vercel Edge Network` / `Vite Dev Server`):** Serves compiled React 19 + Vite 6 + Tailwind v4 bundles over `HTTPS (:443)` (`HTTP/2` + `TLS 1.3`), ensuring secure-origin compliance for mobile WebRTC cameras.
-- **Backend Compute Node (`Render Web Service` / `Uvicorn ASGI`):** Runs the stateless **FastAPI Server** container (`/api/v1/auth`, `users`, `events`, `assets`, `photos`, `health`), accepting `HTTPS (:443)` (proxied to `:8000`) and initiating outbound `TCP (:5432)` to PostgreSQL and `HTTPS (:443)` to Cloudinary and Google OAuth.
+- **Backend Compute Node (`Render Web Service` / `Uvicorn ASGI`):** Runs the stateless **FastAPI Server** container (`/api/v1/auth`, `users`, `events`, `layouts`, `assets`, `photos`, `health`), accepting `HTTPS (:443)` (proxied to `:8000`) and initiating outbound `TCP (:5432)` to PostgreSQL and `HTTPS (:443)` to Cloudinary and Google OAuth.
 - **Database Node (`Neon / Supabase PostgreSQL` / `Docker Engine`):** Runs PostgreSQL 16 (`snapbooth_postgres` in `docker-compose.yml` with persistent volume `snapbooth_postgres_data` and `pg_isready` healthchecks), serving **FastAPI Server** exclusively over `TCP (:5432)` via `asyncpg`.
 - **External Cloud Nodes (`Cloudinary Platform` & `Google OAuth 2.0`):** Accessed over `HTTPS (:443)` for offloaded media storage/CDN delivery (`crossOrigin="anonymous"`) and Host OAuth token verification.
 

@@ -14,6 +14,9 @@
   - [2. Revised System-Wide Use-Case Summary Matrix](#2-revised-system-wide-use-case-summary-matrix)
   - [3. Revised Use-Case Specifications (Key PA4 Updates)](#3-revised-use-case-specifications-key-pa4-updates)
 - [B - Software Architecture: System Context Diagram](#b---software-architecture-system-context-diagram)
+  - [1. Project Technology Stack Across PA1–PA4](#1-project-technology-stack-across-pa1pa4)
+  - [2. C4 Model — Level 1: System Context Diagram (Mermaid)](#2-c4-model--level-1-system-context-diagram-mermaid)
+  - [3. Actors, External Dependencies & Interaction Narrative](#3-actors-external-dependencies--interaction-narrative)
 - [C - Software Architecture: Container Diagram and Component Diagram](#c---software-architecture-container-diagram-and-component-diagram)
   - [1. C4 Model — Level 2: Container Diagram (Mermaid)](#1-c4-model--level-2-container-diagram-mermaid)
   - [2. Detailed Container & External System Specifications](#2-detailed-container--external-system-specifications)
@@ -154,7 +157,153 @@ To address PA3 TA feedback regarding incomplete alternative flows and missing er
 
 ## B - Software Architecture: System Context Diagram
 
-**Performed by:** ... | **Reviewed by:** ... | **Edited by:** ...
+**Performed by:** Phạm Lâm Quyền | **Reviewed by:** Phạm Nguyễn Thanh Tùng | **Edited by:** Phạm Nguyễn Thanh Tùng
+
+### 1. Project Technology Stack Across PA1–PA4
+
+This inventory combines the product proposal and vision documents from PA1–PA3 with the current repository manifests (`src/frontend/package.json`, `src/backend/requirements.txt`) and implementation, distinguishing **Implemented** dependencies from **Planned** features and **Deployment targets**.
+
+#### 1.1. Stack Evolution by Project Assignment
+
+| Phase | Technology decisions and project direction | Status at that phase |
+|---|---|---|
+| **PA1 — Proposal** | Defined a QR-accessible, browser-based photobooth. Proposed a Groq-powered AI Concept Advisor for interpreting event themes and recommending photo decorations. | Product vision and proposed external integration; not evidence of a deployed application stack. |
+| **PA2 — Project Plan and Vision** | Specified the intended web client, FastAPI backend, PostgreSQL persistence, Cloudinary media storage, role-based accounts, Groq AI, and Socket.IO live photo wall. | Architecture and sprint plans; some features were future dependencies rather than delivered services. |
+| **PA3 — Initial Implementation** | Established the React client and Python/FastAPI service, asynchronous SQLAlchemy/PostgreSQL access, Alembic migrations, authentication, event management, and Cloudinary-backed assets. | Core application capabilities implemented. Real-time messaging and AI recommendations scheduled as future work. |
+| **PA4 — Current Repository** | Adds and aligns the layout/frame selection and Fabric.js photo-editor flow, Cloudinary photo persistence, Google OAuth 2.0 ID-token verification, and the system architecture documentation. | Represented in current source and dependency files. Groq and Socket.IO remain planned and are not active runtime integrations. |
+
+#### 1.2. Technologies by Layer
+
+- **Client and Presentation (`src/frontend/package.json`):**
+
+| Technology | Purpose | Status and notes |
+|---|---|---|
+| Modern web browser | Runs the responsive application on guest and staff devices without a native app install. | Implemented client platform. |
+| MediaDevices `getUserMedia` | Requests browser camera access for guest photo capture. | Implemented browser capability; requires HTTPS or `localhost`. |
+| HTML5 Canvas | Draws and exports the composed photo image. | Implemented and used by the photo-editing flow. |
+| React 19 (`react` / `react-dom`) | Builds the single-page application UI from components. | Implemented (`19.1.0`). |
+| TypeScript 5.8 | Provides typed application code. | Implemented (`~5.8.3`). |
+| Vite 6 & `@vitejs/plugin-react` | Frontend development server and production bundler. | Implemented (`^6.3.5`). |
+| Tailwind CSS 4 | Utility-first styling. | Implemented (`^4.1.7`). |
+| `class-variance-authority`, `clsx`, `tailwind-merge` | Compose conditional and reusable CSS class names. | Present in frontend dependencies. |
+| `lucide-react`, `sonner` | Icons and toast notifications. | Present in frontend dependencies. |
+| React Router 7 | Client-side route navigation for guest, Host, and other application pages. | Implemented (`^7.6.2`). |
+| Zustand 5 | Client-side state management. | Implemented (`^5.0.5`). |
+| Axios | HTTP client for communicating with the backend REST API. | Implemented (`^1.8.4`). |
+| React Hook Form, Zod, `@hookform/resolvers` | Form state and schema-based client-side validation. | Present in frontend dependencies. |
+| Fabric.js 6 | Interactive photo composition and editing on canvas. | Implemented (`^6.9.1`) for the PA4 editor flow. |
+
+- **Backend and API (`src/backend/requirements.txt`):**
+
+| Technology | Purpose | Status and notes |
+|---|---|---|
+| Python & FastAPI | Backend language and asynchronous REST API (`/api/v1`), OpenAPI schema, and docs. | Implemented (`fastapi>=0.115.0`). |
+| Uvicorn with ASGI | Runs the FastAPI application. | Implemented (`uvicorn[standard]>=0.30.0`). |
+| REST over HTTP(S) & CORS Middleware | Browser-to-backend JSON and `multipart/form-data` communication with CORS control. | Implemented in `src/backend/app/main.py`. |
+| Pydantic v2 & `pydantic-settings` | Request/response validation and environment-based settings. | Implemented (`>=2.7.0`, `>=2.3.0`). |
+| `email-validator` | Email address validation for authentication and account flows. | Backend dependency (`>=2.1.0`). |
+| HTTPX & Python `asyncio` | Async HTTP requests (including Google ID-token verification) and non-blocking I/O. | Implemented (`httpx>=0.27.0`). |
+
+- **Database and Persistence:**
+
+| Technology | Purpose | Status and notes |
+|---|---|---|
+| PostgreSQL 16 | Relational system-of-record database for users, events, guest sessions, assets, and photo metadata. | Implemented (`postgres:16-alpine` via Docker Compose). |
+| SQLAlchemy 2.0 Async & `asyncpg` | ORM and asynchronous PostgreSQL driver. | Implemented (`>=2.0.30`, `>=0.29.0`). |
+| PostgreSQL `JSONB` & GIN Indexes | Store and query structured asset tags (`theme`, `mood`, `color`). | Used for asset metadata and tag queries. |
+| Alembic | Database schema versioning and migrations. | Implemented (`>=1.13.1`). |
+| SQLite & `aiosqlite` | Isolated test database adapter. | Used for automated tests; not production. |
+
+- **Authentication, Authorization & Identity:**
+
+| Technology | Purpose | Status and notes |
+|---|---|---|
+| `bcrypt` / `passlib[bcrypt]` | Salted password hashing and verification. | Implemented for Host/Admin credentials. |
+| `python-jose` & JWT (`HS256`) | Signs and verifies access, refresh, and event-scoped guest tokens. | Implemented (`>=3.3.0`). |
+| FastAPI RBAC Dependencies | Protects operations for `Guest`, `Host`, and `Admin` roles. | Implemented (`require_guest`, `require_host`, `require_admin`). |
+| Google OAuth 2.0 | Host sign-in through a Google ID token (`POST /api/v1/auth/google`). | Implemented; verifies Google ID tokens over HTTPS. |
+
+- **Cloud Storage, Images & QR Codes:**
+
+| Technology | Purpose | Status and notes |
+|---|---|---|
+| Cloudinary Python SDK & CDN | Stores and delivers uploaded photos, stickers, frames, and QR images via global CDN. | Implemented (`cloudinary>=1.39.0`), enforcing zero local disk storage. |
+| Pillow, `qrcode[pil]`, `io.BytesIO` | Generates event QR images in RAM without writing temporary files to disk. | Implemented (`Pillow>=10.2.0`, `qrcode[pil]>=7.4.2`). |
+
+- **AI, Real-Time Messaging, Testing & Operations:**
+
+| Technology | Purpose | Status and notes |
+|---|---|---|
+| Groq API (Llama 3) | Planned AI Concept Advisor for theme prompt interpretation and asset recommendations. | **Planned, not implemented in current runtime** (`GROQ_API_KEY` reserved in config only). |
+| Socket.IO / WebSocket | Planned real-time Live Wall and moderation broadcasts. | **Planned, not implemented in current runtime** (current photo flows use REST). |
+| `pytest`, `pytest-asyncio`, `httpx` | Backend unit, contract, and integration testing. | Implemented test tooling. |
+| Docker Compose, Git/GitHub, Jira, Spec Kit | Local PostgreSQL containerization, collaboration, Scrum tracking, and spec-driven development. | Active engineering & local dev tooling. |
+| Vercel, Render, Neon/Supabase | Frontend, backend, and managed PostgreSQL hosting options. | Deployment targets described in Section D. |
+
+### 2. C4 Model — Level 1: System Context Diagram (Mermaid)
+
+This diagram presents SnapBooth as a single software system, showing its direct human actors and active external software dependencies in the current PA4 implementation.
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'flowchart': { 'nodeSpacing': 70, 'rankSpacing': 85, 'curve': 'basis' },
+  'themeVariables': {
+    'edgeLabelBackground': '#ffffff',
+    'fontFamily': 'Segoe UI, Roboto, Arial, sans-serif',
+    'fontSize': '13px'
+  }
+}}%%
+flowchart TB
+    classDef person fill:#08427B,stroke:#052E56,color:#ffffff,stroke-width:2px;
+    classDef system fill:#1168BD,stroke:#0B4884,color:#ffffff,stroke-width:2px;
+    classDef external fill:#6C757D,stroke:#495057,color:#ffffff,stroke-width:2px,stroke-dasharray: 5 3;
+
+    guest(["👤 <b>Guest</b><br/>[Person]<br/>Joins an event by QR/code; captures,<br/>edits, and submits or views photos"]):::person
+    host(["👤 <b>Host</b><br/>[Person]<br/>Signs in and creates or manages<br/>events and their assets"]):::person
+    admin(["👤 <b>Admin</b><br/>[Person]<br/>Uses privileged functions to manage<br/>users and system assets"]):::person
+
+    snapbooth["📸 <b>SnapBooth</b><br/>[Software System]<br/>Browser-based photobooth and event-photo platform<br/>for guest capture and editing, event management,<br/>authentication, and asset management"]:::system
+
+    cloudinary["☁️ <b>Cloudinary</b><br/>[External System]<br/>External media storage and CDN for<br/>photos, QR images, frames, and stickers"]:::external
+    google["🔐 <b>Google Identity Platform</b><br/>[External System]<br/>External identity provider used to verify<br/>Google OAuth 2.0 ID tokens for Host sign-in"]:::external
+
+    guest -->|"Joins events, captures, edits & views photos<br/>[HTTPS]"| snapbooth
+    host -->|"Authenticates & manages events and assets<br/>[HTTPS]"| snapbooth
+    admin -->|"Authenticates & manages users and system assets<br/>[HTTPS]"| snapbooth
+
+    snapbooth -->|"Uploads/deletes media & delivers via CDN<br/>[HTTPS / Cloudinary API & CDN]"| cloudinary
+    snapbooth -->|"Verifies Google sign-in ID tokens<br/>[HTTPS / OAuth 2.0]"| google
+```
+
+### 3. Actors, External Dependencies & Interaction Narrative
+
+#### 3.1. People and Their Goals
+
+| Person | How they interact with SnapBooth | Main goals |
+|---|---|---|
+| **Guest** | Opens the event from a QR code or event code using a mobile or desktop browser without account registration. | Join an active event, grant camera permission, capture and edit photos, and submit or view event photos via an event-scoped session/JWT. |
+| **Host** | Uses the web application and authenticated API operations. | Sign in (email/password or Google OAuth), create and manage events, and manage event assets such as frames and stickers. |
+| **Admin** | Uses role-protected administrative operations. | Manage users and system assets with Admin-level permissions. |
+
+#### 3.2. External System Dependencies
+
+- **Cloudinary — Media Storage and CDN (`HTTPS`):** Stores and delivers guest photos, uploaded assets, and generated event QR images. The backend uploads or deletes media via the Cloudinary API and stores the returned URLs and metadata in PostgreSQL, while the browser loads media directly through Cloudinary CDN URLs.
+- **Google Identity Platform — Google OAuth 2.0 (`HTTPS`):** Verifies Google ID tokens submitted for Host sign-in (`POST /api/v1/auth/google`), allowing SnapBooth to authenticate or provision the corresponding Host identity.
+
+#### 3.3. Internal Scope & Excluded Planned Integrations
+
+- **PostgreSQL** is an internal SnapBooth container/data store (detailed in Section C — C4 Level 2), not an external third-party system.
+- **Groq API (Llama 3)** and **Socket.IO / WebSocket** are planned Sprint 5 integrations (`GROQ_API_KEY` is reserved in settings, with no active client/server packages or routes in PA4) and are excluded from the active context diagram to remain strictly consistent with the PA4 source code.
+- **Deployment targets** (`Vercel`, `Render`, `Neon/Supabase`) are hosting infrastructure nodes covered in Section D rather than application-level external APIs.
+
+#### 3.4. Main Interaction Narrative
+
+1. A Guest, Host, or Admin accesses SnapBooth through a browser over HTTPS.
+2. Guests join an event and use browser camera and canvas capabilities; Hosts and Admins use operations authorized for their roles.
+3. Browser clients send application requests and media uploads to the SnapBooth backend.
+4. The backend reads and writes application records in PostgreSQL, uploads or deletes media in Cloudinary, and calls Google token verification for Google sign-in.
+5. The backend returns API responses and media URLs to the browser; photo and asset retrieval uses REST and Cloudinary CDN delivery.
 
 ---
 
@@ -341,6 +490,61 @@ Each box inside the frontend boundary represents a component or a group of close
 
 #### 5.2. Backend Container — Component Diagram
 
+**Performed by:** Nguyễn Minh Hoàng | **Reviewed by:** Phạm Nguyễn Thanh Tùng | **Edited by:** Phạm Nguyễn Thanh Tùng
+
+The SnapBooth backend (`src/backend/app/`) is a modular asynchronous FastAPI application running on Uvicorn (ASGI). It exposes REST endpoints under `/api/v1` (plus `/api/frames`, `/api/layouts`, and `/health`), enforces JWT/RBAC authorization, executes business logic in dedicated service modules, persists relational data via SQLAlchemy 2.0 Async to PostgreSQL 16, offloads binary media to Cloudinary, and verifies Host Google Sign-In tokens via Google OAuth 2.0.
+
+```mermaid
+flowchart TB
+    FE["Web App (SPA)<br/>(Container · React 19 / TypeScript)"]
+
+    subgraph BE["SnapBooth Backend · Container · Python 3 / FastAPI"]
+        ENTRY["FastAPI Entry & Middleware<br/>(app/main.py, core/exceptions.py)<br/>CORS, uniform error & response envelopes"]
+        API["API v1 Routers<br/>(app/api/v1/: auth, users, events,<br/>layouts, assets, photos, health)"]
+        AUTH["Auth & RBAC Dependencies<br/>(core/deps.py, core/security.py)<br/>JWT decode, session_revision, role guards"]
+        SVC["Business Services<br/>(app/services/: auth, user, event,<br/>photo_service)"]
+        STORAGE["Cloudinary Storage Adapter<br/>(services/cloudinary_service.py)<br/>Async wrapper via asyncio.to_thread()"]
+        ORM["SQLAlchemy Models & DB Session<br/>(app/models/*, app/db/session.py)<br/>Async ORM boundary & Alembic schema"]
+
+        ENTRY -->|Routes HTTP requests| API
+        API -->|Checks JWT & roles| AUTH
+        API -->|Delegates business logic| SVC
+        API -->|Queries & writes models directly| ORM
+        AUTH -->|Reads user & session state| ORM
+        SVC -->|Reads & persists records| ORM
+        SVC -->|Uploads & deletes media| STORAGE
+        API -->|Uploads & deletes assets/photos| STORAGE
+    end
+
+    PG[("PostgreSQL 16<br/>(ContainerDb · snapbooth_postgres)")]
+    CDN["Cloudinary<br/>(External · Media Storage & CDN)"]
+    GOOGLE["Google OAuth 2.0<br/>(External · Identity Provider)"]
+
+    FE -->|"HTTPS / REST (JSON, Multipart, JWT)"| ENTRY
+    ORM -->|"TCP / asyncpg :5432"| PG
+    STORAGE -->|"HTTPS / Cloudinary REST API"| CDN
+    SVC -->|"HTTPS / OAuth 2.0 (auth_service)"| GOOGLE
+
+    classDef component fill:#eaf2fa,stroke:#345978,color:#142e45
+    classDef container fill:#29465d,stroke:#173044,color:#ffffff
+    classDef external fill:#6C757D,stroke:#495057,color:#ffffff,stroke-dasharray: 5 3
+    class ENTRY,API,AUTH,SVC,STORAGE,ORM component
+    class FE,PG container
+    class CDN,GOOGLE external
+    style BE fill:#f8fafc,stroke:#7890a2
+```
+
+Each box inside the backend boundary represents a logical component implemented in `src/backend/app/`. Read each arrow from the caller to the component it depends on.
+
+| Backend Component | Responsibility | Relationships |
+| --- | --- | --- |
+| **FastAPI Entry & Middleware** (`app/main.py`, `core/exceptions.py`, `core/responses.py`) | Configures the FastAPI application, CORS origins, global exception handlers, `/health`, and `/api` studio router aliases (`/api/frames`, `/api/layouts`). | Receives `HTTPS / REST` requests from **Web App (SPA)** and dispatches them to **API v1 Routers**. |
+| **API v1 Routers** (`app/api/v1/auth.py`, `users.py`, `events.py`, `layouts.py`, `assets.py`, `photos.py`, `health.py`) | Exposes `/api/v1` endpoints, validates Pydantic request/response schemas, and handles multipart photo/asset uploads (`JPEG`/`PNG`/`WEBP`, `<= 5 MB`). | Uses **Auth & RBAC Dependencies** on protected routes, invokes **Business Services** and **Cloudinary Storage Adapter**, and queries **SQLAlchemy Models & DB Session** (e.g., `assets`, `layouts`, `photos`). |
+| **Auth & RBAC Dependencies** (`core/deps.py`, `core/security.py`) | Hashes/verifies `bcrypt` passwords, signs/decodes `HS256` JWTs, enforces `require_guest`, `require_host`, and `require_admin` guards, and checks `session_revision` for immediate token revocation. | Invoked by **API v1 Routers** via FastAPI `Depends()`; queries **SQLAlchemy Models & DB Session** (`User`, `GuestSession`) to verify active sessions. |
+| **Business Services** (`services/auth_service.py`, `user_service.py`, `event_service.py`, `photo_service.py`) | Implements core domain rules: user registration/login/Google OAuth (`auth_service`), profile & admin user management (`user_service`), event lifecycle & in-memory QR PNG generation via `io.BytesIO` (`event_service`), and photo capture persistence (`photo_service`). | Invoked by **API v1 Routers**; reads/writes via **SQLAlchemy Models & DB Session**, offloads image uploads via **Cloudinary Storage Adapter**, and verifies Google ID tokens with **Google OAuth 2.0** (`httpx`). |
+| **Cloudinary Storage Adapter** (`services/cloudinary_service.py`) | Wraps the synchronous Cloudinary Python SDK with `asyncio.to_thread()`, builds preview URLs, and isolates external storage details from routers/services. | Invoked by **Business Services** (`photo_service`) and **API v1 Routers** (`assets`, `photos`); communicates with **Cloudinary** over `HTTPS`. |
+| **SQLAlchemy Models & DB Session** (`app/models/*`, `app/db/session.py`, `alembic/`) | Provides the asynchronous ORM persistence boundary (`User`, `PasswordReset`, `Event`, `GuestSession`, `Asset`, `Photo`, `PhotoReaction`, `Report`, `AuditLog`) and pooled `get_db` sessions. | Used by **API v1 Routers**, **Auth & RBAC Dependencies**, and **Business Services**; executes async SQL and `JSONB` GIN-indexed queries against **PostgreSQL 16** over `TCP (:5432)`. |
+
 ---
 
 ## D - Deployment Diagram
@@ -450,14 +654,44 @@ flowchart TB
 
 ## E - Implement 2 Functional Groups using Spec Kit
 
-**Performed by:** ... | **Reviewed by:** ... | **Edited by:** ...
+**Performed by:** Nguyễn Minh Hoàng, Trần Quang Minh | **Reviewed by:** Phạm Nguyễn Thanh Tùng | **Edited by:** Nguyễn Minh Hoàng, Trần Quang Minh
+
+- Everything is submitted in the zip folder
 
 ---
 
 ## F - AI Usage Report and Weekly Report
 
-**Performed by:** ... | **Reviewed by:** ... | **Edited by:** ...
+**Performed by:** Phạm Nguyễn Thanh Tùng | **Reviewed by:** Phạm Lâm Quyền, Phan Ngọc Duy | **Edited by:** Phạm Nguyễn Thanh Tùng
 
----
+### 1. Weekly Report (Sprint 4)
 
-## Submission Verification & Git Commit Log
+All Sprint 4 activities (`23 Nov – 5 Dec`, 27 work items) were tracked on Atlassian Jira (`SnapBooth_03`). Full meeting minutes covering **1 Sprint Planning meeting**, **2 Weekly Scrum meetings** (in a single document), and **1 Sprint Review / Retrospective**—along with individual member status reports and due dates—are documented in [`weekly_report.md`](weekly_report.md).
+
+#### 1.1. Jira Scrum Board (Sprint 4)
+
+![Jira Scrum Board - Sprint 4](./images/jira_board.png)
+
+*Figure 1. SnapBooth Sprint 4 Active Scrum Board showing all 27 work items completed.*
+
+#### 1.2. Jira Product Backlog — Sprint 4 Progress, Assignees & Due Dates
+
+![Jira Backlog - Sprint 4 (Part 1)](./images/jira_log1.png)
+
+*Figure 2. Sprint 4 Backlog (`23 Nov – 5 Dec`) showing task keys, assignees, Done status, and due dates.*
+
+![Jira Backlog - Sprint 4 (Part 2)](./images/jira_log2.png)
+
+*Figure 3. Sprint 4 Backlog showing Feature 5 & 6 implementation tasks, demo video, and PA4-F deliverables.*
+
+### 2. AI Usage Report
+
+During Sprint 4, AI tools were used to assist with PA4 requirements analysis, Use-Case & architecture consistency verification against source code, Jira task breakdown, and report formatting. All outputs were reviewed, edited, and verified by team members against the actual codebase.
+
+##### Evidence 1: PA4 Requirements Analysis, Architecture Verification & Report Structuring
+- **User / Member:** Phạm Nguyễn Thanh Tùng (Project Manager)
+- **Tool:** Antigravity
+- **Usage:** Analyzed `PA4-2026.pdf` deliverables, checked consistency between architecture diagrams (`C4 Level 1–3`, `Deployment Diagram`), Use-Case Specifications (`UC01`–`UC12`), and actual source code on `main`, and assisted with Sprint 4 Jira task breakdown and report formatting.
+
+![AI Usage - PA4 Requirements & Report Assistance](./images/Tung_AI.png)
+

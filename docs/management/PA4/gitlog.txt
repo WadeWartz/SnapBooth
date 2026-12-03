@@ -1,0 +1,38 @@
+﻿165a1ea (HEAD -> main, origin/main, origin/HEAD) Update section C for PA4 report
+2cbcd2b Merge origin/demo into main (combine photo upload, layouts, specs, and Studio UI)
+e0b8404 Merge remote-tracking branch 'origin/Frontend'
+c028ae0 Upload PA4 report draft
+83fd60c (origin/demo) Implement layout selection and photo editor
+dabe7fd (origin/Frontend) Implement Layout & Frame Selection UI (Feature5) and Fabric.js Canvas Photo Editor UI (Feature 6)
+c68c577 (origin/Backend, Backend) fix(backend): validate event state and UUIDs in photo upload API
+5aa4cc1 Merge remote-tracking branch 'origin/feature/camera-capture'
+67f4788 Update PA3 docs
+ac4aa86 (origin/feature/camera-capture) feat(backend): add camera capture API
+3f22c3c demo functional group 3.4
+248f020 Merge pull request #7 from WadeWartz/Backend
+d5add53 Update user manual for  README
+8fe3c2d Publish Photobooth Session & Event Management
+4376d6b Merge pull request #6 from WadeWartz/main
+aef707e Merge pull request #5 from WadeWartz/backend_Sticker
+2102685 (origin/backend_Sticker) Implement 3.7. Sticker & Asset Management
+d95827c Minor constitution.md fix
+6a9de5c Resolve .gitignore conflict
+917ec6a Merge pull request #4 from WadeWartz/Frontend
+1e4988e Merge branch 'main' into Frontend
+206ec6e add landing, authentication, guest join and event dashboard page
+1bb732e fix(auth): harden OAuth validation, token revocation, guest session persistence, and migrations (SB-62)
+3d74269 Merge pull request #3 from WadeWartz/feature/SB-62-be-account-auth
+aa449bd (origin/feature/SB-62-be-account-auth) Merge branch 'main' into feature/SB-62-be-account-auth: harmonize auth suite with database schema
+6e7013a SB-62: implement backend account authentication and RBAC
+e23f524 (feature/SB-62-be-account-auth) Merge pull request #2 from WadeWartz/Backend
+2158a7f Merge branch 'setup_database' into backend
+4e60069 (origin/setup_database) Setting up the PostgreSQL database structure and backend environment
+f0f7552 Merge pull request #1 from WadeWartz/main
+8939718 Completing PA2 report and weekly report
+77ba8b5 Update the .gitignore file to ignore environment files
+fd1c582 Publish initial PA2 report and update constitution.md
+8407f66 SpecKit constitution, gitignore config
+e4b1d16 Update PA1 report
+4e2bb00 jira, md
+39ee175 SpecKit config
+8709f34 Folder structure

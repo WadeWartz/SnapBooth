@@ -2,11 +2,16 @@
 Integration tests for Event Lifecycle State Transitions and Soft Deletion (US3).
 """
 
+import uuid
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
+from app.models.photo_event_outbox import PhotoEventOutbox
 from app.models.user import User
 
 
@@ -20,13 +25,19 @@ async def _create_host_and_event(client: AsyncClient, email: str = "lifecycle-ho
             "terms_accepted": True,
         },
     )
+    assert reg.status_code == 201, reg.text
     token = reg.json()["data"]["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
-    ev = await client.post(
-        "/api/v1/events",
-        headers=headers,
-        json={"title": "Lifecycle Event"},
-    )
+    with patch(
+        "app.services.event_service.upload_event_qr_code",
+        new=AsyncMock(return_value="https://example.test/qr.png"),
+    ):
+        ev = await client.post(
+            "/api/v1/events",
+            headers=headers,
+            json={"title": "Lifecycle Event"},
+        )
+    assert ev.status_code == 201, ev.text
     return headers, ev.json()["data"]
 
 
@@ -118,7 +129,10 @@ async def test_event_status_lifecycle_transitions_and_archive_lock(
 
 
 @pytest.mark.asyncio
-async def test_soft_delete_event_hides_from_all_queries(async_client: AsyncClient):
+async def test_soft_delete_event_hides_from_all_queries(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+):
     """US3: Verify soft-deleting an event hides it from Host listings, detail view, and public lookup."""
     headers, event = await _create_host_and_event(async_client, "softdelete-host@example.com")
     event_id = event["id"]
@@ -128,6 +142,14 @@ async def test_soft_delete_event_hides_from_all_queries(async_client: AsyncClien
     del_resp = await async_client.delete(f"/api/v1/events/{event_id}", headers=headers)
     assert del_resp.status_code == 200
     assert del_resp.json()["data"]["deleted"] is True
+    invalidation = await db_session.scalar(
+        select(PhotoEventOutbox).where(
+            PhotoEventOutbox.event_id == uuid.UUID(event_id),
+            PhotoEventOutbox.work_type == "event_unavailable",
+        )
+    )
+    assert invalidation is not None
+    assert invalidation.delivered_at is None
 
     # Excluded from Host listing
     list_resp = await async_client.get("/api/v1/events", headers=headers)

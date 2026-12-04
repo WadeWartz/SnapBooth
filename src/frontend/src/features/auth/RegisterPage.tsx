@@ -14,6 +14,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
+    defaultValues: { termsAccepted: false },
   });
 
   const onSubmit = async (values: RegisterValues) => {
@@ -45,7 +46,7 @@ export default function RegisterPage() {
           <Input id="email" type="email" autoComplete="email" placeholder="ban@vidu.vn" aria-invalid={!!errors.email}
             aria-describedby={errors.email ? "email-error" : undefined} {...register("email")} />
         </Field>
-        <Field id="password" label="Mật khẩu" error={errors.password?.message} hint="Gợi ý: dùng ít nhất 8 ký tự để bảo mật.">
+        <Field id="password" label="Mật khẩu" error={errors.password?.message} hint="Ít nhất 8 ký tự, gồm ít nhất 1 chữ số và 1 ký tự đặc biệt.">
           <PasswordInput id="password" autoComplete="new-password" placeholder="Tạo mật khẩu của bạn" aria-invalid={!!errors.password}
             aria-describedby={errors.password ? "password-error" : undefined} {...register("password")} />
         </Field>
@@ -53,6 +54,24 @@ export default function RegisterPage() {
           <PasswordInput id="confirmPassword" autoComplete="new-password" placeholder="Nhập lại mật khẩu của bạn" aria-invalid={!!errors.confirmPassword}
             aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined} {...register("confirmPassword")} />
         </Field>
+
+        <div>
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-plum/70">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 shrink-0 accent-brand"
+              aria-invalid={!!errors.termsAccepted}
+              aria-describedby={errors.termsAccepted ? "termsAccepted-error" : undefined}
+              {...register("termsAccepted")}
+            />
+            <span>Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật.</span>
+          </label>
+          {errors.termsAccepted?.message && (
+            <p id="termsAccepted-error" className="mt-1 text-xs font-medium text-red-600">
+              {errors.termsAccepted.message}
+            </p>
+          )}
+        </div>
 
         <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? <><Loader2 className="size-4 animate-spin" /> Đang tạo tài khoản…</> : <>Đăng ký <ArrowRight className="size-4" /></>}

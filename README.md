@@ -1,6 +1,6 @@
 # SnapBooth
 
-SnapBooth là nền tảng Photobooth trực tuyến và album sự kiện số hoá: khách tham gia chỉ cần quét mã QR hoặc nhập mã sự kiện ngắn gọn trên trình duyệt di động mà không cần tải ứng dụng hay tạo tài khoản, tự chụp ảnh theo bố cục đa dạng (1x4 strip, 2x2 grid, polaroid), trang trí ảnh với sticker, frame và gợi ý từ **AI Concept Advisor**, sau đó tải lên album chung được Host kiểm duyệt và hiển thị trực tiếp lên Live Photo Wall.
+SnapBooth là nền tảng Photobooth trực tuyến và album sự kiện số hoá: khách tham gia chỉ cần quét mã QR hoặc nhập mã sự kiện ngắn gọn trên trình duyệt di động mà không cần tải ứng dụng hay tạo tài khoản, tự chụp ảnh theo bố cục đa dạng (single, 1x4 strip, 2x2 grid, polaroid), trang trí ảnh với sticker, frame và gợi ý từ **AI Concept Advisor**, chỉnh sửa ảnh cuối trước khi lưu lên album chung.
 
 ---
 

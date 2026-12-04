@@ -106,7 +106,7 @@ Dữ liệu mẫu khởi tạo gồm có:
 
 ```bash
 cd src/backend
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:asgi_app --reload --port 8000
 ```
 
 Các đường dẫn API khả dụng:
@@ -143,6 +143,20 @@ CLOUDINARY_API_SECRET=your_api_secret
 ### Kiểm thử không cần Cloudinary
 Bộ kiểm thử (`pytest`) sử dụng mock cho Cloudinary SDK — không cần credentials thật để chạy test.
 
+## 10. API — Layout, Frame & Photo Editor
+
+Guest studio đọc danh mục frame từ bảng PostgreSQL `assets` (chỉ các frame đang hoạt động) và metadata bố cục từ API:
+
+| Method | Endpoint | Mô tả |
+|--------|----------|-------|
+| `GET` | `/api/v1/layouts` | Các bố cục `single`, `2x2`, `1x4`, `polaroid` và số ảnh cần chụp |
+| `GET` | `/api/v1/frames` | Frame đang hoạt động, bao gồm URL ảnh, URL preview và theme |
+| `GET` | `/api/layouts`, `/api/frames` | Alias tương thích không có version |
+| `POST` | `/api/v1/photos` | Validate ảnh JPEG/PNG/WebP, tải ảnh cuối lên Cloudinary và lưu metadata vào PostgreSQL |
+| `GET` | `/api/v1/photos/event/{event_id_or_code}` | Tải album của một sự kiện |
+
+Photo editor lưu byte ảnh trên Cloudinary; PostgreSQL chỉ nhận URL Cloudinary, mã bố cục và lựa chọn editor (`frame_id`, filter) trong `photos.canvas_metadata`. Endpoint lưu ảnh yêu cầu cấu hình đầy đủ `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET`; nếu thiếu cấu hình, API trả lỗi 503 thay vì tạo URL giả.
+
 ---
 
 ## 9. API Endpoints — Sticker & Asset Management
@@ -178,4 +192,3 @@ Request dạng `multipart/form-data`:
 - `tags` *(tuỳ chọn)*: JSON string — `{"theme": ["birthday"], "mood": ["happy"], "color": ["red"]}`
   - Nếu bỏ trống → tự động gán `theme: ["Others"]`
 - `is_system` *(tuỳ chọn)*: `true` chỉ dành cho Admin
-

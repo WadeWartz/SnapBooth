@@ -39,6 +39,7 @@ from app.schemas.event import (
 )
 from app.services import cloudinary_service
 from app.services.auth_service import generate_fallback_nickname
+from app.services.photo_outbox_service import enqueue_event_unavailable
 
 try:
     import qrcode
@@ -457,6 +458,7 @@ async def soft_delete_event(
     event.deleted_at = now
     event.updated_at = now
     event.status = "archived"
+    enqueue_event_unavailable(db, event_id=event.id)
     await db.flush()
 
     return {"id": str(event.id), "deleted": True}

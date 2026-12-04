@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from typing import Optional
 
 from fastapi import Depends, HTTPException, status
@@ -13,6 +14,12 @@ from app.models.user import User
 from app.schemas.auth import GuestPrincipal
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+@dataclass(frozen=True)
+class PhotoAlbumActor:
+    guest: Optional[GuestPrincipal] = None
+    user: Optional[User] = None
 
 
 def _extract_bearer_token(
@@ -144,3 +151,30 @@ async def require_guest(
         nickname=str(nickname),
         role="guest",
     )
+
+
+async def require_photo_album_actor(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> PhotoAlbumActor:
+    """Authenticate either an existing Guest session or a Host/Admin access token."""
+    token = _extract_bearer_token(credentials)
+    try:
+        payload = decode_jwt_token(token)
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired authentication token.",
+        )
+
+    if payload.get("type") == "guest" or payload.get("role") == "guest":
+        guest = await require_guest(credentials)
+        return PhotoAlbumActor(guest=guest)
+
+    user = await get_current_user(credentials, db)
+    if user.role not in ("host", "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Host privileges required to access this resource.",
+        )
+    return PhotoAlbumActor(user=user)

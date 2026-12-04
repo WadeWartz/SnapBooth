@@ -1,15 +1,15 @@
 {
-  "version": "1.2.6.dev0",
+  "version": "1.4.6",
   "integration_state_schema": 1,
   "installed_integrations": [
-    "agy"
+    "copilot"
   ],
   "integration_settings": {
-    "agy": {
+    "copilot": {
       "script": "ps",
       "invoke_separator": "-"
     }
   },
-  "integration": "agy",
-  "default_integration": "agy"
+  "integration": "copilot",
+  "default_integration": "copilot"
 }

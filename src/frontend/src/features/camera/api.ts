@@ -4,6 +4,8 @@ import type { LayoutId } from "@/features/studio/api";
 export interface SavePhotoPayload {
   eventCode?: string;
   eventId?: string;
+  guestSessionId?: string;
+  guestToken: string;
   uploaderName: string;
   imageData: string;
   layoutType: LayoutId;
@@ -27,26 +29,44 @@ export interface PhotoItem {
 }
 
 /**
- * Upload and persist a captured photo into the PostgreSQL database.
+ * Upload and persist a captured photo into the PostgreSQL database using a Guest JWT.
  */
 export async function uploadPhoto(payload: SavePhotoPayload): Promise<PhotoItem> {
-  const response = await api.post("/photos", {
-    event_code: payload.eventCode,
-    event_id: payload.eventId,
-    uploader_name: payload.uploaderName,
-    image_data: payload.imageData,
-    layout_type: payload.layoutType,
-    canvas_metadata: payload.canvasMetadata,
-  });
+  const response = await api.post(
+    "/photos",
+    {
+      event_code: payload.eventCode,
+      event_id: payload.eventId,
+      guest_session_id: payload.guestSessionId,
+      uploader_name: payload.uploaderName,
+      image_data: payload.imageData,
+      layout_type: payload.layoutType,
+      canvas_metadata: payload.canvasMetadata,
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${payload.guestToken}`,
+      },
+    },
+  );
   const data = response.data.data ?? response.data;
   return data;
 }
 
 /**
- * Fetch all photos belonging to an event.
+ * Fetch all photos belonging to an event (authorized via Guest token or logged-in Host token).
  */
-export async function fetchEventPhotos(eventIdentifier: string): Promise<PhotoItem[]> {
-  const response = await api.get(`/photos/event/${encodeURIComponent(eventIdentifier)}`);
+export async function fetchEventPhotos(eventIdentifier: string, guestToken?: string): Promise<PhotoItem[]> {
+  const response = await api.get(
+    `/photos/event/${encodeURIComponent(eventIdentifier)}`,
+    guestToken
+      ? {
+          headers: {
+            Authorization: `Bearer ${guestToken}`,
+          },
+        }
+      : undefined,
+  );
   const data = response.data.data ?? response.data;
   return Array.isArray(data) ? data : [];
 }

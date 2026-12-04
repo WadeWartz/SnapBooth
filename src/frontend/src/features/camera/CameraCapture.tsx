@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/features/auth/api";
 import { uploadPhoto, type PhotoItem } from "./api";
 import {
   composePhoto,
@@ -18,6 +19,9 @@ import type { StudioSelection } from "@/features/studio/LayoutFramePicker";
 
 interface CameraCaptureProps {
   eventCode: string;
+  eventId?: string;
+  guestToken: string;
+  guestSessionId?: string;
   uploaderName: string;
   selection: StudioSelection | null;
   onPhotoSaved: (photo: PhotoItem) => void;
@@ -43,6 +47,9 @@ const DEFAULT_LAYOUT = {
 
 export default function CameraCapture({
   eventCode,
+  eventId,
+  guestToken,
+  guestSessionId,
   uploaderName,
   selection,
   onPhotoSaved,
@@ -206,6 +213,9 @@ export default function CameraCapture({
       setIsSaving(true);
       const savedPhoto = await uploadPhoto({
         eventCode,
+        eventId,
+        guestToken,
+        guestSessionId,
         uploaderName: uploaderName || "Khách tham gia",
         imageData: editedImage,
         layoutType: layout.id,
@@ -219,7 +229,7 @@ export default function CameraCapture({
       onClose();
     } catch (error: unknown) {
       console.error("Save photo error:", error);
-      toast.error("Không thể lưu ảnh. Hãy kiểm tra kết nối lưu trữ và thử lại.");
+      toast.error(getErrorMessage(error));
     } finally {
       setIsSaving(false);
     }

@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  AlignJustify, ArrowUpRight, Check, Download, Globe, Heart, LayoutGrid, Lock, Plus,
+  AlignJustify, ArrowUpRight, Check, Download, Globe, Heart, LayoutGrid, Lock, LogOut, Plus,
   QrCode, Rows3, ScanLine, ShieldCheck, Smile, Sparkles, Square, Timer, Tv, Wand2, Images,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Photo } from "@/components/Photo";
+import { useAuthStore } from "@/stores/authStore";
 
 /* Ảnh đặt trong public/landing/ (p1-p4.jpg, c1-c4.jpg). Thiếu ảnh thì hiện nền hồng. */
 const P = [1, 2, 3, 4].map((n) => `/landing/p${n}.jpg`);
@@ -36,6 +37,10 @@ function Section({ id, tone = "", children }: { id?: string; tone?: string; chil
 
 /* ---------- Header ---------- */
 function Header() {
+  const user = useAuthStore((s) => s.user);
+  const token = useAuthStore((s) => s.token);
+  const logout = useAuthStore((s) => s.logout);
+  const isAuthenticated = Boolean(token && user);
   const links = [["#how", "Cách hoạt động"], ["#studio", "Góc sáng tạo"], ["#faq", "Câu hỏi thường gặp"]];
   return (
     <header className="sticky top-0 z-30 border-b border-black/5 bg-cream/90 backdrop-blur">
@@ -46,9 +51,27 @@ function Header() {
             <a key={href} href={href} className="hover:text-brand">{label}</a>
           ))}
         </nav>
-        <div className="flex items-center gap-4">
-          <Link to="/login" className="text-xs font-bold text-plum/70 hover:text-brand">Đăng nhập</Link>
-          <Link to="/register" className={`${btnPrimary} !py-2 text-xs`}>Tạo sự kiện <ArrowUpRight className="size-3.5" /></Link>
+        <div className="flex items-center gap-3">
+          {isAuthenticated ? (
+            <>
+              <span className="hidden text-xs font-bold text-plum/80 sm:inline">{user?.fullName}</span>
+              <Link to="/dashboard" className={`${btnPrimary} !py-2 text-xs`}>Quản lý sự kiện <ArrowUpRight className="size-3.5" /></Link>
+              <button
+                type="button"
+                onClick={logout}
+                aria-label="Đăng xuất"
+                title="Đăng xuất"
+                className="rounded-full p-2 text-plum/60 transition-colors hover:bg-blush hover:text-brand"
+              >
+                <LogOut className="size-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="text-xs font-bold text-plum/70 hover:text-brand">Đăng nhập</Link>
+              <Link to="/register" className={`${btnPrimary} !py-2 text-xs`}>Tạo sự kiện <ArrowUpRight className="size-3.5" /></Link>
+            </>
+          )}
         </div>
       </div>
     </header>
@@ -87,6 +110,7 @@ function Polaroid({ src, caption, className = "" }: { src: string; caption?: str
 }
 
 function Hero() {
+  const token = useAuthStore((s) => s.token);
   return (
     <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-12 md:grid-cols-2 md:pt-20">
       <div>
@@ -100,7 +124,7 @@ function Hero() {
           Biến điện thoại hay máy tính thành photobooth cho buổi tiệc. Cùng tạo dáng, thêm chút sáng tạo và gom mọi khoảnh khắc vào một album chung.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link to="/register" className={btnPrimary}>Tạo sự kiện <ArrowUpRight className="size-4" /></Link>
+          <Link to={token ? "/dashboard" : "/register"} className={btnPrimary}>Tạo sự kiện <ArrowUpRight className="size-4" /></Link>
           <a href="#join" className={btnOutline}>Tham gia bằng mã <QrCode className="size-4" /></a>
         </div>
         <p className="mt-5 flex items-center gap-1.5 text-xs text-plum/60">
@@ -424,6 +448,7 @@ function Faq() {
 
 /* ---------- CTA + Footer ---------- */
 function Cta() {
+  const token = useAuthStore((s) => s.token);
   return (
     <div className="mx-auto max-w-6xl px-5">
       <div className="relative overflow-hidden rounded-3xl bg-brand p-8 text-white md:p-12">
@@ -432,7 +457,7 @@ function Cta() {
           <h2 className="mt-3 text-3xl font-extrabold leading-tight md:text-4xl">Hẹn nhau trong một khung ảnh.</h2>
           <p className="mt-3 text-sm text-white/80">Tạo sự kiện, gửi mã và để những khoảnh khắc tự kể chuyện.</p>
           <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link to="/register" className={`${btn} bg-white text-brand hover:bg-blush`}>Tạo sự kiện <ArrowUpRight className="size-4" /></Link>
+            <Link to={token ? "/dashboard" : "/register"} className={`${btn} bg-white text-brand hover:bg-blush`}>Tạo sự kiện <ArrowUpRight className="size-4" /></Link>
             <a href="#join" className="text-xs font-bold underline underline-offset-4">Có mã rồi? Tham gia ngay</a>
           </div>
           <p className="mt-6 text-[11px] text-white/60">Khách không cần tài khoản hay ứng dụng.</p>

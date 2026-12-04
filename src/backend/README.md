@@ -106,7 +106,7 @@ Dữ liệu mẫu khởi tạo gồm có:
 
 ```bash
 cd src/backend
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:asgi_app --reload --port 8000
 ```
 
 Các đường dẫn API khả dụng:

@@ -12,6 +12,8 @@ from app.models.photo import Photo
 from app.models.asset import Asset
 from app.models.photo_reaction import PhotoReaction
 from app.models.moderation import Report, AuditLog
+from app.models.photo_submission_key import PhotoSubmissionKey
+from app.models.photo_event_outbox import PhotoEventOutbox
 
 __all__ = [
     "Base",
@@ -26,4 +28,6 @@ __all__ = [
     "PhotoReaction",
     "Report",
     "AuditLog",
+    "PhotoSubmissionKey",
+    "PhotoEventOutbox",
 ]

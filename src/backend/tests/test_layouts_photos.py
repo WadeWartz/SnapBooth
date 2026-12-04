@@ -3,6 +3,7 @@
 import base64
 import io
 import uuid
+from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -11,8 +12,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from PIL import Image
 
+from app.core.security import create_jwt_token, hash_reset_token
 from app.models.asset import Asset
 from app.models.event import Event
+from app.models.guest_session import GuestSession
 from app.models.photo import Photo
 from app.models.user import User
 
@@ -23,6 +26,27 @@ def _jpeg_data_url() -> str:
     image.save(buffer, format="JPEG")
     encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
     return f"data:image/jpeg;base64,{encoded}"
+
+
+async def _guest_token(db_session: AsyncSession, event: Event) -> str:
+    guest_id = uuid.uuid4()
+    token = create_jwt_token(
+        subject=str(guest_id),
+        role="guest",
+        token_type="guest",
+        expires_delta=timedelta(hours=1),
+        extra_claims={"event_id": str(event.id), "nickname": "Photo Guest"},
+    )
+    db_session.add(
+        GuestSession(
+            id=guest_id,
+            event_id=event.id,
+            display_name="Photo Guest",
+            token_hash=hash_reset_token(token),
+        )
+    )
+    await db_session.flush()
+    return token
 
 
 @pytest.fixture()
@@ -128,6 +152,7 @@ async def test_photo_save_uploads_final_image_and_persists_metadata(
     db_session: AsyncSession,
     photo_event: Event,
 ):
+    token = await _guest_token(db_session, photo_event)
     upload = AsyncMock(
         return_value={
             "secure_url": "https://res.cloudinary.com/test/image/upload/v1/snapbooth/photos/final.jpg",
@@ -146,7 +171,11 @@ async def test_photo_save_uploads_final_image_and_persists_metadata(
     }
 
     with patch("app.services.cloudinary_service.upload_photo_image", new=upload):
-        response = await async_client.post("/api/v1/photos", json=payload)
+        response = await async_client.post(
+            "/api/v1/photos",
+            headers={"Authorization": f"Bearer {token}"},
+            json=payload,
+        )
 
     assert response.status_code == 201
     photo_result = response.json()["data"]
@@ -167,11 +196,54 @@ async def test_photo_save_uploads_final_image_and_persists_metadata(
 
 
 @pytest.mark.asyncio
+async def test_photo_json_requires_guest_credentials(
+    async_client: AsyncClient,
+    photo_event: Event,
+):
+    upload = AsyncMock()
+    payload = {
+        "event_code": photo_event.event_code,
+        "uploader_name": "Guest",
+        "image_data": _jpeg_data_url(),
+    }
+    with patch("app.services.cloudinary_service.upload_photo_image", new=upload):
+        response = await async_client.post("/api/v1/photos", json=payload)
+
+    assert response.status_code == 401
+    upload.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_photo_json_enforces_five_mib_decoded_limit(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    photo_event: Event,
+):
+    token = await _guest_token(db_session, photo_event)
+    oversized = base64.b64encode(b"x" * (5 * 1024 * 1024 + 1)).decode("ascii")
+    upload = AsyncMock()
+    with patch("app.services.cloudinary_service.upload_photo_image", new=upload):
+        response = await async_client.post(
+            "/api/v1/photos",
+            headers={"Authorization": f"Bearer {token}"},
+            json={
+                "event_code": photo_event.event_code,
+                "uploader_name": "Guest",
+                "image_data": f"data:image/jpeg;base64,{oversized}",
+            },
+        )
+
+    assert response.status_code == 413
+    upload.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_invalid_photo_payload_does_not_upload_or_persist(
     async_client: AsyncClient,
     db_session: AsyncSession,
     photo_event: Event,
 ):
+    token = await _guest_token(db_session, photo_event)
     upload = AsyncMock()
     payload = {
         "event_code": photo_event.event_code,
@@ -180,7 +252,11 @@ async def test_invalid_photo_payload_does_not_upload_or_persist(
         "layout_type": "single",
     }
     with patch("app.services.cloudinary_service.upload_photo_image", new=upload):
-        response = await async_client.post("/api/v1/photos", json=payload)
+        response = await async_client.post(
+            "/api/v1/photos",
+            headers={"Authorization": f"Bearer {token}"},
+            json=payload,
+        )
 
     assert response.status_code == 422
     upload.assert_not_awaited()
@@ -193,6 +269,7 @@ async def test_unknown_event_does_not_fall_back_to_another_event(
     db_session: AsyncSession,
     photo_event: Event,
 ):
+    token = await _guest_token(db_session, photo_event)
     upload = AsyncMock()
     payload = {
         "event_code": "UNKNOWN",
@@ -200,7 +277,11 @@ async def test_unknown_event_does_not_fall_back_to_another_event(
         "image_data": _jpeg_data_url(),
     }
     with patch("app.services.cloudinary_service.upload_photo_image", new=upload):
-        response = await async_client.post("/api/v1/photos", json=payload)
+        response = await async_client.post(
+            "/api/v1/photos",
+            headers={"Authorization": f"Bearer {token}"},
+            json=payload,
+        )
 
     assert response.status_code == 404
     upload.assert_not_awaited()
@@ -213,6 +294,7 @@ async def test_missing_cloudinary_configuration_returns_failure_without_photo_ro
     db_session: AsyncSession,
     photo_event: Event,
 ):
+    token = await _guest_token(db_session, photo_event)
     async def missing_configuration(*_args, **_kwargs):
         raise RuntimeError("Cloudinary photo storage is not configured.")
 
@@ -225,10 +307,14 @@ async def test_missing_cloudinary_configuration_returns_failure_without_photo_ro
         "app.services.cloudinary_service.upload_photo_image",
         new=missing_configuration,
     ):
-        response = await async_client.post("/api/v1/photos", json=payload)
+        response = await async_client.post(
+            "/api/v1/photos",
+            headers={"Authorization": f"Bearer {token}"},
+            json=payload,
+        )
 
     assert response.status_code == 503
-    assert "not configured" in response.json()["message"]
+    assert response.json()["message"] == "Photo storage is unavailable."
     assert await db_session.scalar(select(Photo.id)) is None
 
 
@@ -239,6 +325,7 @@ async def test_placeholder_cloudinary_credentials_are_rejected_without_upload(
     photo_event: Event,
     monkeypatch: pytest.MonkeyPatch,
 ):
+    token = await _guest_token(db_session, photo_event)
     from app.services import cloudinary_service
 
     monkeypatch.setattr(cloudinary_service.settings, "CLOUDINARY_CLOUD_NAME", "demo")
@@ -250,10 +337,14 @@ async def test_placeholder_cloudinary_credentials_are_rejected_without_upload(
         "image_data": _jpeg_data_url(),
     }
 
-    response = await async_client.post("/api/v1/photos", json=payload)
+    response = await async_client.post(
+        "/api/v1/photos",
+        headers={"Authorization": f"Bearer {token}"},
+        json=payload,
+    )
 
     assert response.status_code == 503
-    assert "real Cloudinary credentials" in response.json()["message"]
+    assert response.json()["message"] == "Photo storage is unavailable."
     assert await db_session.scalar(select(Photo.id)) is None
 
 
@@ -263,6 +354,7 @@ async def test_cloudinary_upload_failure_returns_gateway_error_without_photo_row
     db_session: AsyncSession,
     photo_event: Event,
 ):
+    token = await _guest_token(db_session, photo_event)
     async def upload_failure(*_args, **_kwargs):
         from app.services.cloudinary_service import PhotoUploadError
 
@@ -277,8 +369,12 @@ async def test_cloudinary_upload_failure_returns_gateway_error_without_photo_row
         "app.services.cloudinary_service.upload_photo_image",
         new=upload_failure,
     ):
-        response = await async_client.post("/api/v1/photos", json=payload)
+        response = await async_client.post(
+            "/api/v1/photos",
+            headers={"Authorization": f"Bearer {token}"},
+            json=payload,
+        )
 
     assert response.status_code == 502
-    assert "Cloudinary photo upload failed" in response.json()["message"]
+    assert response.json()["message"] == "Photo storage upload failed."
     assert await db_session.scalar(select(Photo.id)) is None

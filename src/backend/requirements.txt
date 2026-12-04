@@ -24,6 +24,7 @@ python-multipart>=0.0.9
 cloudinary>=1.39.0
 Pillow>=10.2.0
 qrcode[pil]>=7.4.2
+python-socketio[asyncio_client]>=5.11.0,<6.0
 
 # Networking & Testing Utilities
 httpx>=0.27.0

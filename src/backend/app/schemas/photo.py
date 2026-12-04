@@ -24,8 +24,8 @@ class PhotoCreateRequest(BaseModel):
     image_data: str = Field(
         ...,
         min_length=30,
-        max_length=21_000_000,
-        description="Base64 image data URL exported by the photo editor",
+        max_length=7_000_000,
+        description="Base64 image data URL exported by the photo editor (5 MiB decoded limit)",
     )
     thumbnail_data: Optional[str] = Field(default=None, description="Optional thumbnail image data")
     layout_type: str = Field(default="single", pattern="^(1x4|2x2|polaroid|single)$")

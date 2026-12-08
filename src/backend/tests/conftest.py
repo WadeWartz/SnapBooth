@@ -1,7 +1,7 @@
 import asyncio
 from io import BytesIO
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import AsyncGenerator
 
 import httpx
@@ -216,7 +216,22 @@ async def authorization_principals(db_session: AsyncSession) -> dict:
         is_active=True,
         full_name="Album Admin",
     )
-    db_session.add_all([host, other_host, admin])
+    inactive_admin = User(
+        email=f"inactive-admin-{uuid.uuid4().hex}@snapbooth.test",
+        hashed_password="test-hash",
+        role="admin",
+        is_active=False,
+        full_name="Inactive Admin",
+    )
+    deleted_admin = User(
+        email=f"deleted-admin-{uuid.uuid4().hex}@snapbooth.test",
+        hashed_password="test-hash",
+        role="admin",
+        is_active=True,
+        full_name="Deleted Admin",
+    )
+    deleted_admin.deleted_at = datetime.now(timezone.utc)
+    db_session.add_all([host, other_host, admin, inactive_admin, deleted_admin])
     await db_session.flush()
 
     event = Event(
@@ -277,6 +292,10 @@ async def authorization_principals(db_session: AsyncSession) -> dict:
         "other_host_token": user_token(other_host),
         "admin": admin,
         "admin_token": user_token(admin),
+        "inactive_admin": inactive_admin,
+        "inactive_admin_token": user_token(inactive_admin),
+        "deleted_admin": deleted_admin,
+        "deleted_admin_token": user_token(deleted_admin),
         "event": event,
         "other_event": other_event,
         "guest": guest,

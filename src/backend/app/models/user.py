@@ -80,6 +80,11 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
         nullable=False,
         default=True,
     )
+    session_revision: Mapped[int] = mapped_column(
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
 
     # Relationships
     reset_tokens: Mapped[List["PasswordResetToken"]] = relationship(

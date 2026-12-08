@@ -64,14 +64,21 @@ def _build_token_pair(user: User, remember_me: bool = False) -> TokenPairRespons
         role=user.role,
         token_type="access",
         expires_delta=access_expires,
-        extra_claims={"rev": session_rev},
+        extra_claims={
+            "rev": session_rev,
+            "session_revision": user.session_revision,
+        },
     )
     refresh_token = create_jwt_token(
         subject=str(user.id),
         role=user.role,
         token_type="refresh",
         expires_delta=refresh_expires,
-        extra_claims={"remember_me": remember_me, "rev": session_rev},
+        extra_claims={
+            "remember_me": remember_me,
+            "rev": session_rev,
+            "session_revision": user.session_revision,
+        },
     )
 
     return TokenPairResponse(
@@ -205,6 +212,11 @@ async def refresh_access_token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token has been invalidated due to a credential update.",
         )
+    if decoded.get("session_revision", 0) != user.session_revision:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token has been invalidated.",
+        )
 
     access_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     new_access_token = create_jwt_token(
@@ -212,7 +224,10 @@ async def refresh_access_token(
         role=user.role,
         token_type="access",
         expires_delta=access_expires,
-        extra_claims={"rev": session_rev},
+        extra_claims={
+            "rev": session_rev,
+            "session_revision": user.session_revision,
+        },
     )
 
     return AccessTokenResponse(

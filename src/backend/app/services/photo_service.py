@@ -564,6 +564,155 @@ async def _resolve_event(
     return event
 
 
+async def get_individual_download_photo(
+    db: AsyncSession,
+    photo_id: uuid.UUID,
+    actor: PhotoAlbumActor,
+) -> tuple[Photo, Event]:
+    photo_result = await db.execute(select(Photo).where(Photo.id == photo_id))
+    photo = photo_result.scalar_one_or_none()
+    if photo is None or photo.deleted_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Photo not found.",
+        )
+
+    event_result = await db.execute(
+        select(Event).where(
+            Event.id == photo.event_id,
+            Event.deleted_at.is_(None),
+        )
+    )
+    event = event_result.scalar_one_or_none()
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Photo not found.",
+        )
+
+    if actor.guest is not None:
+        try:
+            guest_id = uuid.UUID(actor.guest.guest_id)
+            guest_event_id = uuid.UUID(actor.guest.event_id)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Malformed guest session identifier.",
+            ) from exc
+
+        if guest_event_id != event.id or photo.event_id != guest_event_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Guest session is not authorized for this Photo.",
+            )
+        guest_result = await db.execute(
+            select(GuestSession).where(
+                GuestSession.id == guest_id,
+                GuestSession.event_id == event.id,
+            )
+        )
+        if guest_result.scalar_one_or_none() is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Guest session not found.",
+            )
+        if event.status not in {"active", "locked", "archived"}:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This Event album is not available to Guests.",
+            )
+    elif actor.user is not None:
+        if actor.user.role != "host" or actor.user.id != event.host_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are not authorized to download this Photo.",
+            )
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication credentials were not provided.",
+        )
+
+    if photo.status != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Photo not found.",
+        )
+    return photo, event
+
+
+async def get_host_album_download(
+    db: AsyncSession,
+    event_identifier: str,
+    user: User,
+) -> tuple[Event, list[uuid.UUID], dict[uuid.UUID, str]]:
+    event = await _resolve_event(db, event_identifier)
+    if user.role != "host" or user.id != event.host_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to download this Event album.",
+        )
+
+    result = await db.execute(
+        select(Photo.id, Photo.image_url)
+        .where(
+            Photo.event_id == event.id,
+            Photo.status == "approved",
+            Photo.deleted_at.is_(None),
+        )
+        .order_by(desc(Photo.created_at), desc(Photo.id))
+    )
+    sources = result.all()
+    photo_ids = [source.id for source in sources]
+    if not photo_ids:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This Event album has no eligible photos.",
+        )
+    return event, photo_ids, {
+        source.id: source.image_url for source in sources
+    }
+
+
+async def require_current_event_owner(
+    db: AsyncSession,
+    event_id: uuid.UUID,
+    owner_host_id: uuid.UUID,
+) -> Event:
+    result = await db.execute(
+        select(Event).where(
+            Event.id == event_id,
+            Event.host_id == owner_host_id,
+            Event.deleted_at.is_(None),
+        )
+    )
+    event = result.scalar_one_or_none()
+    if event is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Download operation not found.",
+        )
+    return event
+
+
+async def album_download_photos_remain_eligible(
+    db: AsyncSession,
+    event_id: uuid.UUID,
+    photo_ids: list[uuid.UUID],
+) -> bool:
+    if not photo_ids:
+        return False
+    result = await db.execute(
+        select(Photo.id).where(
+            Photo.id.in_(photo_ids),
+            Photo.event_id == event_id,
+            Photo.status == "approved",
+            Photo.deleted_at.is_(None),
+        )
+    )
+    return len(result.scalars().all()) == len(set(photo_ids))
+
+
 async def list_event_photos(
     db: AsyncSession,
     event_identifier: str,

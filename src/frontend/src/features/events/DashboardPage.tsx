@@ -3,6 +3,7 @@ import {
   CalendarDays,
   ChevronRight,
   Copy,
+  FolderDown,
   Images,
   Loader2,
   LogOut,
@@ -16,6 +17,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { getErrorMessage } from "@/features/auth/api";
+import { downloadEventAlbumZip } from "@/features/camera/api";
 import { useAuthStore } from "@/stores/authStore";
 import {
   createHostEvent,
@@ -57,6 +59,7 @@ export default function DashboardPage() {
   const [selectedLayouts, setSelectedLayouts] = useState<AllowedLayout[]>(["single", "1x4", "2x2", "polaroid"]);
   const [isCreating, setIsCreating] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [downloadingEventId, setDownloadingEventId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -143,6 +146,22 @@ export default function DashboardPage() {
       toast.success(`Đã sao chép mã phòng: ${code}`);
     } catch {
       toast.info(`Mã phòng: ${code}`);
+    }
+  };
+
+  const handleDownloadZip = async (event: HostEvent) => {
+    try {
+      setDownloadingEventId(event.id);
+      const result = await downloadEventAlbumZip(event.id);
+      if (result.partial && result.skipped_photos > 0) {
+        toast.warning(`Đã tải album "${event.title}" (bỏ qua ${result.skipped_photos} ảnh lỗi).`);
+      } else {
+        toast.success(`Đã tải xuống album ZIP "${event.title}" (${result.processed_photos} ảnh).`);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setDownloadingEventId(null);
     }
   };
 
@@ -251,13 +270,31 @@ export default function DashboardPage() {
                   </button>
                 </div>
 
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <Link
                     to={`/e/${event.event_code}`}
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
                   >
                     Mở sự kiện <ChevronRight className="size-3.5" />
                   </Link>
+                  {event.photo_count > 0 && (
+                    <button
+                      type="button"
+                      disabled={downloadingEventId === event.id}
+                      onClick={() => handleDownloadZip(event)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-cream px-3.5 py-2 text-xs font-bold text-plum hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                    >
+                      {downloadingEventId === event.id ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" /> Đang nén…
+                        </>
+                      ) : (
+                        <>
+                          <FolderDown className="size-3.5" /> Tải ZIP
+                        </>
+                      )}
+                    </button>
+                  )}
                   {event.status !== "archived" && (
                     <button
                       type="button"

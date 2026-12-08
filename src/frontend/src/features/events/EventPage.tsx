@@ -1,12 +1,18 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowRight, Camera, Heart, Images, Loader2, LockKeyhole, QrCode, Sparkles } from "lucide-react";
+import { ArrowRight, Camera, Download, FolderDown, Heart, Images, Loader2, LockKeyhole, QrCode, Sparkles } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { Photo } from "@/components/Photo";
 import { getErrorMessage } from "@/features/auth/api";
 import CameraCapture from "@/features/camera/CameraCapture";
-import { fetchEventPhotos, type PhotoItem } from "@/features/camera/api";
+import {
+  downloadEventAlbumZip,
+  downloadIndividualPhoto,
+  fetchEventPhotos,
+  type AlbumDownloadOperation,
+  type PhotoItem,
+} from "@/features/camera/api";
 import LayoutFramePicker, { type StudioSelection } from "@/features/studio/LayoutFramePicker";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -24,6 +30,8 @@ export default function EventPage() {
   const { code = "" } = useParams();
   const normalizedCode = code.trim().toUpperCase();
   const hostToken = useAuthStore((s) => s.token);
+  const authUser = useAuthStore((s) => s.user);
+  const isHost = Boolean(hostToken && authUser?.role === "host");
 
   const [eventInfo, setEventInfo] = useState<PublicEvent | null>(null);
   const [eventError, setEventError] = useState<string | null>(null);
@@ -41,6 +49,9 @@ export default function EventPage() {
   const [studioSelection, setStudioSelection] = useState<StudioSelection | null>(null);
   const [albumPhotos, setAlbumPhotos] = useState<PhotoItem[]>([]);
   const [isLoadingPhotos, setIsLoadingPhotos] = useState(false);
+  const [downloadingPhotoId, setDownloadingPhotoId] = useState<string | null>(null);
+  const [isDownloadingZip, setIsDownloadingZip] = useState(false);
+  const [zipProgress, setZipProgress] = useState<AlbumDownloadOperation | null>(null);
 
   // Sync guest session when navigating between event codes
   useEffect(() => {
@@ -133,6 +144,36 @@ export default function EventPage() {
 
   const handlePhotoSaved = (newPhoto: PhotoItem) => {
     setAlbumPhotos((prev) => [newPhoto, ...prev]);
+  };
+
+  const handleDownloadPhoto = async (photo: PhotoItem) => {
+    try {
+      setDownloadingPhotoId(photo.id);
+      await downloadIndividualPhoto(photo.id, guestSession?.token);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setDownloadingPhotoId(null);
+    }
+  };
+
+  const handleDownloadAlbumZip = async () => {
+    if (!normalizedCode) return;
+    try {
+      setIsDownloadingZip(true);
+      setZipProgress(null);
+      const result = await downloadEventAlbumZip(normalizedCode, (op) => setZipProgress(op));
+      if (result.partial && result.skipped_photos > 0) {
+        toast.warning(`Đã tải album ZIP (bỏ qua ${result.skipped_photos} ảnh không khả dụng).`);
+      } else {
+        toast.success(`Đã tải xuống trọn bộ album (${result.processed_photos} ảnh).`);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setIsDownloadingZip(false);
+      setZipProgress(null);
+    }
   };
 
   if (showFabricStudio) {
@@ -255,14 +296,37 @@ export default function EventPage() {
 
           {/* Right Column: Live Event Album */}
           <section className="rounded-3xl bg-plum p-6 text-white shadow-lg">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
               <p className="flex items-center gap-2 text-sm font-extrabold">
                 <Images className="size-4 text-brand" /> Album sự kiện trực tiếp
               </p>
-              <span className="flex items-center gap-1.5 text-[11px] text-white/70">
-                <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
-                {albumPhotos.length} ảnh đã lưu
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="flex items-center gap-1.5 text-[11px] text-white/70">
+                  <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
+                  {albumPhotos.length} ảnh đã lưu
+                </span>
+                {isHost && albumPhotos.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isDownloadingZip}
+                    onClick={handleDownloadAlbumZip}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isDownloadingZip ? (
+                      <>
+                        <Loader2 className="size-3 animate-spin" />
+                        {zipProgress && zipProgress.total_photos > 0
+                          ? `Đang nén ${zipProgress.processed_photos}/${zipProgress.total_photos}`
+                          : "Đang nén ZIP…"}
+                      </>
+                    ) : (
+                      <>
+                        <FolderDown className="size-3" /> Tải ZIP
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Photo Gallery Grid */}
@@ -283,6 +347,20 @@ export default function EventPage() {
                         alt={`Ảnh của ${photo.uploader_name}`}
                         className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
                       />
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPhoto(photo)}
+                        disabled={downloadingPhotoId === photo.id}
+                        title="Tải ảnh gốc"
+                        aria-label={`Tải ảnh của ${photo.uploader_name}`}
+                        className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-opacity hover:bg-brand disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                      >
+                        {downloadingPhotoId === photo.id ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Download className="size-3.5" />
+                        )}
+                      </button>
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 text-left">
                         <p className="truncate text-[10px] font-bold text-white">{photo.uploader_name}</p>
                         <p className="text-[9px] text-white/60">

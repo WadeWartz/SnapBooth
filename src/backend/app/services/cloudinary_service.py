@@ -7,7 +7,11 @@ to avoid blocking FastAPI's async event loop.
 
 import asyncio
 import re
+from dataclasses import dataclass
 from typing import Optional
+from urllib.parse import unquote, urlsplit
+
+import httpx
 
 try:
     import cloudinary
@@ -23,6 +27,139 @@ from app.core.config import settings
 
 class PhotoUploadError(RuntimeError):
     """Cloudinary rejected or failed to upload a finalized guest photo."""
+
+
+class MediaFetchError(RuntimeError):
+    """A source image could not be safely retrieved from Cloudinary."""
+
+    def __init__(self, code: str, *, retryable: bool = False) -> None:
+        super().__init__(code)
+        self.code = code
+        self.retryable = retryable
+
+
+class MediaCapacityError(RuntimeError):
+    """A source image exceeded its configured in-memory byte ceiling."""
+
+
+@dataclass(frozen=True)
+class DownloadedMedia:
+    content: bytes
+    content_type: str
+
+
+_DOWNLOAD_MEDIA_TYPES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+}
+_CLOUDINARY_TRANSFORM_PREFIX = re.compile(
+    r"^(?:a|b|bo|c|co|cs|dpr|e|f|fl|g|h|l|o|q|r|t|u|w|x|y|z)_"
+)
+
+
+def validate_original_cloudinary_url(url: str, cloud_name: str) -> None:
+    """Reject non-Cloudinary, transformed, or path-ambiguous media URLs."""
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise MediaFetchError("invalid_media_url") from exc
+
+    if (
+        parsed.scheme != "https"
+        or parsed.hostname != "res.cloudinary.com"
+        or parsed.username is not None
+        or parsed.password is not None
+        or port is not None
+        or parsed.query
+        or parsed.fragment
+        or not cloud_name
+    ):
+        raise MediaFetchError("invalid_media_url")
+
+    path = unquote(parsed.path)
+    prefix = f"/{cloud_name}/image/upload/"
+    if not path.startswith(prefix) or "\\" in path:
+        raise MediaFetchError("invalid_media_url")
+
+    parts = path[len(prefix) :].split("/")
+    if parts and re.fullmatch(r"v\d+", parts[0]):
+        parts = parts[1:]
+    if (
+        not parts
+        or any(part in {"", ".", ".."} for part in parts)
+        or any(_CLOUDINARY_TRANSFORM_PREFIX.match(part) for part in parts[:-1])
+    ):
+        raise MediaFetchError("invalid_media_url")
+
+
+async def fetch_original_media(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    cloud_name: str,
+    max_bytes: int,
+    timeout: httpx.Timeout,
+) -> DownloadedMedia:
+    """Fetch one validated Cloudinary original without following redirects."""
+    validate_original_cloudinary_url(url, cloud_name)
+    if max_bytes <= 0:
+        raise MediaCapacityError("source_limit_unavailable")
+
+    try:
+        async with client.stream(
+            "GET",
+            url,
+            follow_redirects=False,
+            timeout=timeout,
+        ) as response:
+            if response.status_code != 200:
+                raise MediaFetchError(
+                    "source_unavailable",
+                    retryable=(
+                        response.status_code == 429
+                        or response.status_code >= 500
+                    ),
+                )
+
+            content_type = response.headers.get("content-type", "").split(
+                ";", 1
+            )[0].strip().lower()
+            if content_type not in _DOWNLOAD_MEDIA_TYPES:
+                raise MediaFetchError("invalid_media_type")
+
+            declared_length = response.headers.get("content-length")
+            if declared_length is not None:
+                try:
+                    expected_length = int(declared_length)
+                except ValueError as exc:
+                    raise MediaFetchError("invalid_content_length") from exc
+                if expected_length < 0:
+                    raise MediaFetchError("invalid_content_length")
+                if expected_length > max_bytes:
+                    raise MediaCapacityError("source_size_exceeded")
+            else:
+                expected_length = None
+
+            chunks: list[bytes] = []
+            received = 0
+            async for chunk in response.aiter_bytes():
+                received += len(chunk)
+                if received > max_bytes:
+                    raise MediaCapacityError("source_size_exceeded")
+                chunks.append(chunk)
+
+            if expected_length is not None and received != expected_length:
+                raise MediaFetchError("incomplete_source")
+            return DownloadedMedia(
+                content=b"".join(chunks),
+                content_type=content_type,
+            )
+    except httpx.TimeoutException:
+        raise
+    except httpx.TransportError:
+        raise
 
 
 def _photo_storage_configuration_error() -> Optional[str]:

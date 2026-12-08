@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowRight, Camera, Download, FolderDown, Heart, Images, Loader2, LockKeyhole, QrCode, Sparkles } from "lucide-react";
+import { ArrowRight, Camera, Download, FolderDown, Heart, Images, Loader2, LockKeyhole, QrCode, Sparkles, Trash2 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { Photo } from "@/components/Photo";
-import { getErrorMessage } from "@/features/auth/api";
+import { getErrorMessage, updateGuestNickname } from "@/features/auth/api";
 import CameraCapture from "@/features/camera/CameraCapture";
 import {
+  deletePhoto,
   downloadEventAlbumZip,
   downloadIndividualPhoto,
   fetchEventPhotos,
@@ -19,6 +20,7 @@ import {
   getPublicEventByCode,
   joinEventAsGuest,
   loadGuestSession,
+  saveGuestSession,
   type GuestSessionInfo,
   type PublicEvent,
 } from "./api";
@@ -50,6 +52,7 @@ export default function EventPage() {
   const [albumPhotos, setAlbumPhotos] = useState<PhotoItem[]>([]);
   const [isLoadingPhotos, setIsLoadingPhotos] = useState(false);
   const [downloadingPhotoId, setDownloadingPhotoId] = useState<string | null>(null);
+  const [deletingPhotoId, setDeletingPhotoId] = useState<string | null>(null);
   const [isDownloadingZip, setIsDownloadingZip] = useState(false);
   const [zipProgress, setZipProgress] = useState<AlbumDownloadOperation | null>(null);
 
@@ -121,6 +124,21 @@ export default function EventPage() {
 
     try {
       setIsJoining(true);
+      if (guestSession && guestSession.eventCode.toUpperCase() === normalizedCode) {
+        try {
+          const updated = await updateGuestNickname(guestSession.token, trimmed);
+          const nextSession: GuestSessionInfo = {
+            ...guestSession,
+            token: updated.access_token,
+            nickname: updated.nickname,
+          };
+          saveGuestSession(nextSession);
+          setGuestSession(nextSession);
+          return nextSession;
+        } catch {
+          // Fallback to creating a fresh guest session if old guest token expired
+        }
+      }
       const session = await joinEventAsGuest(normalizedCode, trimmed);
       setGuestSession(session);
       return session;
@@ -157,6 +175,20 @@ export default function EventPage() {
     }
   };
 
+  const handleDeletePhoto = async (photo: PhotoItem) => {
+    if (!window.confirm(`Xóa ảnh của "${photo.uploader_name}" khỏi album sự kiện?`)) return;
+    try {
+      setDeletingPhotoId(photo.id);
+      await deletePhoto(photo.id, isHost ? undefined : guestSession?.token);
+      setAlbumPhotos((prev) => prev.filter((item) => item.id !== photo.id));
+      toast.success("Đã xóa ảnh khỏi album.");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setDeletingPhotoId(null);
+    }
+  };
+
   const handleDownloadAlbumZip = async () => {
     if (!normalizedCode) return;
     try {
@@ -179,7 +211,12 @@ export default function EventPage() {
   if (showFabricStudio) {
     return (
       <Suspense fallback={<p className="p-8">Đang mở studio…</p>}>
-        <Studio code={normalizedCode} onClose={() => setShowFabricStudio(false)} />
+        <Studio
+          code={normalizedCode}
+          guestSession={guestSession}
+          onPhotoSaved={handlePhotoSaved}
+          onClose={() => setShowFabricStudio(false)}
+        />
       </Suspense>
     );
   }
@@ -347,20 +384,38 @@ export default function EventPage() {
                         alt={`Ảnh của ${photo.uploader_name}`}
                         className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
                       />
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadPhoto(photo)}
-                        disabled={downloadingPhotoId === photo.id}
-                        title="Tải ảnh gốc"
-                        aria-label={`Tải ảnh của ${photo.uploader_name}`}
-                        className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur-xs transition-opacity hover:bg-brand disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                      >
-                        {downloadingPhotoId === photo.id ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          <Download className="size-3.5" />
+                      <div className="absolute top-2 right-2 flex items-center gap-1 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPhoto(photo)}
+                          disabled={downloadingPhotoId === photo.id}
+                          title="Tải ảnh gốc"
+                          aria-label={`Tải ảnh của ${photo.uploader_name}`}
+                          className="grid size-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur-xs hover:bg-brand disabled:opacity-60"
+                        >
+                          {downloadingPhotoId === photo.id ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <Download className="size-3.5" />
+                          )}
+                        </button>
+                        {(isHost || guestSession) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePhoto(photo)}
+                            disabled={deletingPhotoId === photo.id}
+                            title="Xóa ảnh"
+                            aria-label={`Xóa ảnh của ${photo.uploader_name}`}
+                            className="grid size-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur-xs hover:bg-red-600 disabled:opacity-60"
+                          >
+                            {deletingPhotoId === photo.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-3.5" />
+                            )}
+                          </button>
                         )}
-                      </button>
+                      </div>
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 text-left">
                         <p className="truncate text-[10px] font-bold text-white">{photo.uploader_name}</p>
                         <p className="text-[9px] text-white/60">

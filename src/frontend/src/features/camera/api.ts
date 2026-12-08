@@ -136,6 +136,22 @@ export async function fetchEventPhotos(eventIdentifier: string, guestToken?: str
 }
 
 /**
+ * Soft-delete an event photo (authorized via Guest token or owning Host token).
+ */
+export async function deletePhoto(photoId: string, guestToken?: string): Promise<void> {
+  await api.delete(
+    `/photos/${encodeURIComponent(photoId)}`,
+    guestToken
+      ? {
+          headers: {
+            Authorization: `Bearer ${guestToken}`,
+          },
+        }
+      : undefined,
+  );
+}
+
+/**
  * Download an individual approved photo via Backend Feature 009 API.
  */
 export async function downloadIndividualPhoto(photoId: string, guestToken?: string): Promise<void> {

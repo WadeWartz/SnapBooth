@@ -29,8 +29,12 @@ Routes:
 - `/` landing.
 - `/register`, `/login`, `/forgot-password` auth Host.
 - `/join` guest nhập mã.
+- `/join/:code` mở phòng sự kiện từ mã QR hoặc liên kết mời.
 - `/e/:code` phòng sự kiện.
 - `/dashboard` dashboard Host, yêu cầu đăng nhập.
+- `/dashboard/events/:eventId` cài đặt, trạng thái và lời mời của sự kiện.
+
+QR và nút sao chép liên kết dùng cùng địa chỉ frontend đang mở. Khi thử bằng điện thoại trong cùng mạng Wi-Fi, chạy `npm run dev -- --host` và mở Dashboard bằng địa chỉ LAN của máy tính. Khi triển khai có thể đặt `VITE_PUBLIC_APP_URL` thành địa chỉ HTTPS công khai của frontend và đặt `FRONTEND_URL` ở backend cùng địa chỉ đó.
 
 ## Ảnh landing
 

@@ -62,7 +62,7 @@ function JoinForm() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const c = code.trim().toUpperCase();
-    if (c) navigate(`/e/${c}`);
+    if (c) navigate(`/join/${encodeURIComponent(c)}`);
   };
   return (
     <form id="join" onSubmit={submit} className={`${card} mt-8 flex max-w-md items-center gap-3 p-2 pl-4 focus-within:ring-2 focus-within:ring-brand`}>

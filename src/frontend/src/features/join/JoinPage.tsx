@@ -1,17 +1,19 @@
-import { useState, type FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { ArrowRight, Camera, QrCode, ShieldCheck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/Logo";
 
+const codeSchema = z.object({ code: z.string().trim().regex(/^[a-z0-9]+$/i, "Mã sự kiện chỉ gồm chữ và số.") });
+
 export default function JoinPage() {
-  const [code, setCode] = useState("");
+  const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof codeSchema>>({
+    resolver: zodResolver(codeSchema), defaultValues: { code: "" },
+  });
   const navigate = useNavigate();
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const normalizedCode = code.trim().toUpperCase();
-    if (normalizedCode) navigate(`/e/${normalizedCode}`);
-  };
+  const submit = handleSubmit(({ code }) => navigate(`/join/${encodeURIComponent(code.toUpperCase())}`));
 
   return (
     <div className="min-h-screen bg-blush">
@@ -31,13 +33,14 @@ export default function JoinPage() {
             <label htmlFor="event-code" className="text-xs font-extrabold">Mã sự kiện</label>
             <input
               id="event-code"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
+              {...register("code")}
+              aria-invalid={!!errors.code}
               placeholder="Ví dụ: LINH26"
               autoComplete="off"
               required
               className="h-12 w-full rounded-xl border border-black/10 px-4 text-center text-lg font-extrabold tracking-[0.3em] uppercase outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
+            {errors.code && <p role="alert" className="text-sm text-red-700">{errors.code.message}</p>}
             <button type="submit" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-bold text-white hover:bg-brand-dark">
               Vào phòng chụp <ArrowRight className="size-4" />
             </button>

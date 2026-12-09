@@ -2,13 +2,15 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Canvas, FabricImage, FabricObject, IText, filters, Canvas2dFilterBackend, setFilterBackend, util } from "fabric";
 import { ArrowLeft, ArrowRight, Blend, Flower, Frame, Redo2, RotateCcw, Sparkles, Type, Undo2 } from "lucide-react";
 import AssetPicker from "./AssetPicker";
+import AlbumSaveDialog, { type SaveToAlbum } from "./AlbumSaveDialog";
+import type { FrameOption, LayoutId } from "./api";
 import { geometry, layouts, type Layout } from "./layout";
 import "./editor.css";
 
-const tools = ["Khung", "Sticker", "Chữ", "Bộ lọc"] as const;
-const icons = [Frame, Flower, Type, Blend];
-const labels = ["Frame", "Sticker", "Text", "Filter"];
-const hints = ["Chọn một khung để xem trực tiếp trên dải ảnh.", "Chạm vào sticker để thêm vào dải ảnh. Bạn có thể chọn, di chuyển hoặc xoay sticker trên canvas.", "Nhập lời nhắn rồi kéo chữ đến vị trí bạn muốn.", "Chọn bộ lọc để đổi tông màu cho các bức ảnh."];
+const tools = ["Khung", "Sticker", "Chữ", "Bộ lọc", "Gợi ý AI"] as const;
+const icons = [Frame, Flower, Type, Blend, Sparkles];
+const labels = ["Khung", "Sticker", "Chữ", "Bộ lọc", "Gợi ý AI"];
+const hints = ["Chọn một khung để xem trực tiếp trên dải ảnh.", "Chạm vào sticker để thêm vào dải ảnh. Bạn có thể chọn, di chuyển hoặc xoay sticker trên canvas.", "Nhập lời nhắn rồi kéo chữ đến vị trí bạn muốn.", "Chọn bộ lọc để đổi tông màu cho các bức ảnh.", "Mô tả chủ đề để tìm sticker cho dải ảnh."];
 const presets = {
   "Gốc": () => [],
   Vintage: () => [new filters.Vintage()],
@@ -20,7 +22,20 @@ setFilterBackend(new Canvas2dFilterBackend());
 
 type Snapshot = { objects: ReturnType<FabricObject["toObject"]>[]; frame: string; filter: keyof typeof presets };
 export type EditorDraft = { layout: Layout; photos: string[]; snapshot: Snapshot };
-export default function Editor({ layout, photos, code, draft, onBack }: { layout: Layout; photos: string[]; code: string; draft: RefObject<EditorDraft | null>; onBack: () => void }) {
+interface EditorProps {
+  layout: Layout;
+  layoutId: LayoutId;
+  photos: string[];
+  code: string;
+  uploaderName: string;
+  initialFrame?: FrameOption | null;
+  onSaveToAlbum?: SaveToAlbum;
+  draft: RefObject<EditorDraft | null>;
+  onBack: () => void;
+}
+
+export default function Editor({ layout, layoutId, photos, code, uploaderName, initialFrame, onSaveToAlbum, draft, onBack }: EditorProps) {
+  const [albumPreview, setAlbumPreview] = useState("");
   const mount = useRef<HTMLDivElement>(null);
   const canvas = useRef<Canvas | null>(null);
   const originals = useRef<FabricImage[]>([]);
@@ -121,8 +136,11 @@ export default function Editor({ layout, photos, code, draft, onBack }: { layout
       if (saved?.photos === photos && saved.layout === layout) {
         history.current.push(saved.snapshot);
         void restore(saved.snapshot);
-      } else draft.current = { photos, layout, snapshot: empty };
-      setReady(true);
+      } else {
+        draft.current = { photos, layout, snapshot: empty };
+        setReady(true);
+        if (initialFrame) void addAsset(initialFrame.file_url, initialFrame.name, true);
+      }
     }).catch(() => { if (!controller.signal.aborted) setError("Không đọc được ảnh. Quay lại studio để chọn ảnh khác."); });
     return () => {
       controller.abort();
@@ -131,7 +149,7 @@ export default function Editor({ layout, photos, code, draft, onBack }: { layout
       scene.wrapperEl.remove();
       void scene.dispose();
     };
-  }, [layout, photos]);
+  }, [initialFrame, layout, photos]);
 
   async function addAsset(url: string, name: string, isFrame: boolean) {
     const scene = canvas.current;
@@ -183,19 +201,24 @@ export default function Editor({ layout, photos, code, draft, onBack }: { layout
     if (active instanceof FabricImage) setCount(n => n - 1);
     remember();
   }
-  function download() {
+  function exportPhoto(destination: "album" | "download") {
     const scene = canvas.current;
     if (!scene) return;
     const viewport = scene.viewportTransform;
     try {
       scene.discardActiveObject();
       scene.requestRenderAll();
-      const link = document.createElement("a");
-      link.download = "SnapBooth-" + code + ".png";
       const size = geometry(layout);
       scene.setViewportTransform([1, 0, 0, 1, 0, 0]);
-      link.href = scene.toDataURL({ format: "png", multiplier: 2, width: size.width, height: size.height });
-      link.click();
+      const imageData = scene.toDataURL({ format: "png", multiplier: 2, width: size.width, height: size.height });
+      setError("");
+      if (destination === "album") setAlbumPreview(imageData);
+      else {
+        const link = document.createElement("a");
+        link.download = "SnapBooth-" + code + ".png";
+        link.href = imageData;
+        link.click();
+      }
     } catch { setError("Xuất PNG thất bại. Kiểm tra quyền truy cập ảnh rồi thử lại."); }
     finally { scene.setViewportTransform(viewport); scene.requestRenderAll(); }
   }
@@ -211,8 +234,8 @@ export default function Editor({ layout, photos, code, draft, onBack }: { layout
     {[50,75,100,125,150].map(n => <option key={n} value={n}>{n}%</option>)}</select></div>
     <div ref={mount} className="paper-stage" aria-label="Bản xem trước ảnh" inert={busy} />
     {!ready && !error && <p role="status">Đang dựng ảnh…</p>}</section>
-    <aside className="library-panel"><fieldset disabled={!ready || busy}><legend>{["Frame Library","Sticker Library","Chú thích ảnh","Bộ lọc màu"][toolIndex]}</legend>
-      {(tab === "Khung" || tab === "Sticker") && <AssetPicker key={tab} type={tab === "Khung" ? "frame" : "sticker"} disabled={tab === "Sticker" && count >= 20}
+    <aside className="library-panel"><fieldset disabled={!ready || busy}><legend>{["Frame Library","Sticker Library","Chú thích ảnh","Bộ lọc màu","AI Concept Advisor"][toolIndex]}</legend>
+      {(tab === "Khung" || tab === "Sticker" || tab === "Gợi ý AI") && <AssetPicker key={tab} advisor={tab === "Gợi ý AI"} onManual={() => setTab("Sticker")} type={tab === "Khung" ? "frame" : "sticker"} disabled={tab !== "Khung" && count >= 20}
         onPick={asset => void addAsset(asset.file_url, asset.name, tab === "Khung")} />}
       {tab === "Khung" && frameName && <button onClick={() => { if (frame.current) canvas.current?.remove(frame.current); frame.current = null; metadata.current.frame = ""; setFrameName(""); remember(); }}>Bỏ khung · {frameName}</button>}
       {tab === "Chữ" && <><label>Nội dung<input value={caption} maxLength={160} onChange={e => setCaption(e.target.value)} /></label>
@@ -232,5 +255,9 @@ export default function Editor({ layout, photos, code, draft, onBack }: { layout
     <button disabled={busy || cursor >= history.current.length-1} onClick={() => void restore(history.current[cursor+1])}><Redo2/> Làm lại</button>
     <button disabled={busy || !ready || (!count && !frameName && preset === "Gốc" && !canvas.current?.getObjects().some(o=>o instanceof IText))} onClick={() => void restore(empty, true)}><RotateCcw/> Đặt lại</button></div>
     <small><Sparkles size={12}/> Giữ bản chỉnh sửa trong phiên studio</small>
-    <button className="primary" aria-label="Hoàn thành & xuất PNG" disabled={!ready || busy} onClick={download}>Hoàn thành &amp; Xuất ảnh <ArrowRight size={15}/></button></footer></div>;
+    <button disabled={!ready || busy} onClick={() => exportPhoto("download")}>Xuất PNG</button>
+    <button className="primary" disabled={!ready || busy} onClick={() => exportPhoto("album")}>Lưu vào album <ArrowRight size={15}/></button></footer>
+    {albumPreview && <AlbumSaveDialog photo={{ imageData: albumPreview, layout: layoutId, eventCode: code, uploaderName }}
+      onSave={onSaveToAlbum} onClose={() => setAlbumPreview("")} />}
+    </div>;
 }

@@ -9,6 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import { uploadPhoto, type PhotoItem } from "./api";
 import {
   composePhoto,
@@ -17,12 +19,19 @@ import {
 import type { StudioSelection } from "@/features/studio/LayoutFramePicker";
 
 interface CameraCaptureProps {
-  eventCode: string;
+  guestToken: string;
+  code: string;
+  countdownDuration: number;
+  onExpired: () => void;
+  onClosed: () => void;
   uploaderName: string;
   selection: StudioSelection | null;
   onPhotoSaved: (photo: PhotoItem) => void;
+  onDecorate: (photos: string[]) => void;
   onClose: () => void;
 }
+
+type CountdownSeconds = 3 | 5 | 10;
 
 const FILTERS: { id: PhotoFilter; label: string }[] = [
   { id: "original", label: "Tự nhiên" },
@@ -42,12 +51,18 @@ const DEFAULT_LAYOUT = {
 };
 
 export default function CameraCapture({
-  eventCode,
+  guestToken,
+  code,
+  countdownDuration,
+  onExpired,
+  onClosed,
   uploaderName,
   selection,
   onPhotoSaved,
+  onDecorate,
   onClose,
 }: CameraCaptureProps) {
+  const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const countdownTimerRef = useRef<number | null>(null);
@@ -57,28 +72,35 @@ export default function CameraCapture({
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [mirrorMode, setMirrorMode] = useState(true);
-  const [countdownDuration, setCountdownDuration] = useState(3);
+  const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [countingNumber, setCountingNumber] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
   const [capturedShots, setCapturedShots] = useState<string[]>([]);
+  const [isReview, setIsReview] = useState(false);
+  const [retakeIndex, setRetakeIndex] = useState<number | null>(null);
+  const [retakeCount, setRetakeCount] = useState(0);
   const [isEditor, setIsEditor] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<PhotoFilter>("original");
   const [editedImage, setEditedImage] = useState<string | null>(null);
   const [isComposing, setIsComposing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [countdownSeconds, setCountdownSeconds] = useState<CountdownSeconds>(() =>
+    countdownDuration === 3 || countdownDuration === 10 ? countdownDuration : 5,
+  );
 
   useEffect(() => {
     let activeStream: MediaStream | null = null;
     let active = true;
 
     async function startCamera() {
+      setCameraError(null);
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error("Camera API is unavailable.");
         }
         const mediaStream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: "user",
+            facingMode,
             width: { ideal: 1280 },
             height: { ideal: 720 },
           },
@@ -107,7 +129,7 @@ export default function CameraCapture({
       if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
       activeStream?.getTracks().forEach((track) => track.stop());
     };
-  }, []);
+  }, [facingMode]);
 
   useEffect(() => {
     if (!isEditor && stream && videoRef.current) {
@@ -170,9 +192,9 @@ export default function CameraCapture({
   };
 
   const handleStartCountdown = () => {
-    if (countingNumber !== null || isEditor || capturedShots.length >= layout.capture_count) return;
+    if (countingNumber !== null || isEditor || isReview || (retakeIndex === null && capturedShots.length >= layout.capture_count)) return;
 
-    let count = countdownDuration;
+    let count = countdownSeconds;
     setCountingNumber(count);
     countdownTimerRef.current = window.setInterval(() => {
       count -= 1;
@@ -186,16 +208,33 @@ export default function CameraCapture({
 
       const shot = takeSnapshot();
       if (!shot) return;
+      if (retakeIndex !== null) {
+        setCapturedShots((shots) => shots.map((current, index) => index === retakeIndex ? shot : current));
+        setRetakeIndex(null);
+        setIsReview(true);
+        return;
+      }
       const nextShots = [...capturedShots, shot];
       setCapturedShots(nextShots);
-      if (nextShots.length === layout.capture_count) setIsEditor(true);
+      if (nextShots.length === layout.capture_count) setIsReview(true);
     }, 1000);
   };
 
+  const handleRetakeShot = (index: number) => {
+    if (retakeCount >= 3) return;
+    setRetakeCount((count) => count + 1);
+    setRetakeIndex(index);
+    setIsReview(false);
+  };
+
   const handleRetake = () => {
+    if (retakeCount >= 3) return;
+    setRetakeCount((count) => count + 1);
     setCapturedShots([]);
     setEditedImage(null);
     setSelectedFilter("original");
+    setRetakeIndex(null);
+    setIsReview(false);
     setIsEditor(false);
   };
 
@@ -205,8 +244,7 @@ export default function CameraCapture({
     try {
       setIsSaving(true);
       const savedPhoto = await uploadPhoto({
-        eventCode,
-        uploaderName: uploaderName || "Khách tham gia",
+        guestToken,
         imageData: editedImage,
         layoutType: layout.id,
         canvasMetadata: {
@@ -214,12 +252,24 @@ export default function CameraCapture({
           filter: selectedFilter,
         },
       });
-      toast.success("Đã lưu ảnh vào album sự kiện!");
+      toast.success(savedPhoto.status === "pending" ? "Đã gửi ảnh cho chủ sự kiện duyệt." : "Đã lưu ảnh vào album sự kiện!");
       onPhotoSaved(savedPhoto);
-      onClose();
+      stream?.getTracks().forEach((track) => track.stop());
+      setStream(null);
+      navigate(`/e/${encodeURIComponent(code)}/export/${savedPhoto.id}`, {
+        state: { photo: savedPhoto, imageData: editedImage },
+      });
     } catch (error: unknown) {
-      console.error("Save photo error:", error);
-      toast.error("Không thể lưu ảnh. Hãy kiểm tra kết nối lưu trữ và thử lại.");
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 401) {
+        toast.error("Phiên khách đã hết hạn. Hãy vào lại phòng chụp.");
+        onExpired();
+      } else if (status === 403 || status === 404) {
+        toast.error("Sự kiện hiện không nhận ảnh.");
+        onClosed();
+      } else {
+        toast.error("Không thể lưu ảnh. Hãy kiểm tra kết nối và thử lại.");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -233,7 +283,9 @@ export default function CameraCapture({
     link.click();
   };
 
-  const currentShot = Math.min(capturedShots.length + 1, layout.capture_count);
+  const currentShot = retakeIndex === null
+    ? Math.min(capturedShots.length + 1, layout.capture_count)
+    : retakeIndex + 1;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
@@ -242,7 +294,7 @@ export default function CameraCapture({
           <div className="flex items-center gap-3">
             <span className="grid size-9 place-items-center rounded-xl bg-brand"><Camera className="size-4" /></span>
             <div>
-              <h3 className="text-sm font-extrabold">{isEditor ? "Photo Editor" : "Camera Capture"}</h3>
+              <h3 className="text-sm font-extrabold">{isEditor ? "Photo Editor" : isReview ? "Xem lại ảnh" : "Camera Capture"}</h3>
               <p className="text-[11px] text-white/60">
                 {layout.name} · {uploaderName}
               </p>
@@ -273,6 +325,20 @@ export default function CameraCapture({
                 className="max-h-[65vh] max-w-full object-contain"
               />
             )
+          ) : isReview ? (
+            <section aria-label="Ảnh đã chụp" className="grid w-full max-w-2xl grid-cols-2 gap-3 overflow-y-auto p-2 sm:grid-cols-4">
+              {capturedShots.map((shot, index) => (
+                <article key={index} className="space-y-2 rounded-xl bg-white/10 p-2">
+                  <img src={shot} alt={`Ảnh ${index + 1}`} className="aspect-[3/4] w-full rounded-lg object-cover" />
+                  <p className="text-center text-xs font-bold">Ảnh {index + 1}</p>
+                  <button type="button" disabled={retakeCount >= 3 || isSaving}
+                    onClick={() => handleRetakeShot(index)}
+                    className="w-full rounded-lg bg-white/10 px-2 py-2 text-xs font-bold hover:bg-white/25 disabled:opacity-50">
+                    Chụp lại ảnh này
+                  </button>
+                </article>
+              ))}
+            </section>
           ) : (
             <>
               <video
@@ -309,7 +375,7 @@ export default function CameraCapture({
                 ))}
               </div>
               <div className="flex gap-3">
-                <button type="button" onClick={handleRetake} disabled={isSaving} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white/10 py-3 text-sm font-bold hover:bg-white/20 disabled:opacity-50">
+                <button type="button" onClick={handleRetake} disabled={isSaving || retakeCount >= 3} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white/10 py-3 text-sm font-bold hover:bg-white/20 disabled:opacity-50">
                   <RefreshCw className="size-4" /> Chụp lại
                 </button>
                 <button type="button" onClick={handleDownload} disabled={!editedImage || isComposing} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold hover:bg-white/20 disabled:opacity-50">
@@ -317,6 +383,26 @@ export default function CameraCapture({
                 </button>
                 <button type="button" onClick={handleSaveToAlbum} disabled={isSaving || isComposing || !editedImage} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-brand py-3 text-sm font-bold shadow-md hover:bg-brand-dark disabled:opacity-50">
                   {isSaving ? <><Loader2 className="size-4 animate-spin" /> Đang lưu...</> : <><Check className="size-4" /> Lưu vào album</>}
+                </button>
+              </div>
+            </div>
+          ) : isReview ? (
+            <div className="space-y-3">
+              <p className="text-center text-xs text-white/65" role="status">
+                Đã chụp đủ {capturedShots.length}/{layout.capture_count} ảnh · Còn {Math.max(0, 3 - retakeCount)} lượt chụp lại
+              </p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <button type="button" onClick={handleRetake} disabled={retakeCount >= 3}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold hover:bg-white/20 disabled:opacity-50">
+                  <RefreshCw className="size-4" /> Chụp lại toàn bộ
+                </button>
+                <button type="button" onClick={() => setIsEditor(true)}
+                  className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-bold text-white/75 hover:bg-white/10">
+                  Chỉnh sửa nhanh
+                </button>
+                <button type="button" onClick={() => onDecorate(capturedShots)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold hover:bg-brand-dark">
+                  <Check className="size-4" /> Tiếp tục trang trí
                 </button>
               </div>
             </div>
@@ -328,10 +414,10 @@ export default function CameraCapture({
                   <button
                     type="button"
                     key={seconds}
-                    onClick={() => setCountdownDuration(seconds)}
+                    onClick={() => setCountdownSeconds(seconds as 3 | 5 | 10)}
                     disabled={countingNumber !== null}
                     className={`rounded-lg px-2.5 py-1 font-extrabold ${
-                      countdownDuration === seconds ? "bg-brand text-white" : "text-white/70 hover:bg-white/10"
+                      countdownSeconds === seconds ? "bg-brand text-white" : "text-white/70 hover:bg-white/10"
                     }`}
                   >
                     {seconds}s
@@ -347,9 +433,10 @@ export default function CameraCapture({
               >
                 <span className="size-12 rounded-full border-2 border-white" />
               </button>
+              <div className="flex flex-wrap gap-2"><button type="button" disabled={countingNumber !== null} onClick={() => setFacingMode(mode => mode === "user" ? "environment" : "user")} className="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold">{facingMode === "user" ? "Camera trước" : "Camera sau"}</button>
               <button type="button" onClick={() => setMirrorMode((previous) => !previous)} className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${mirrorMode ? "bg-white/20" : "bg-white/10 text-white/60"}`}>
                 <FlipHorizontal className="size-4" /> {mirrorMode ? "Đang lật gương" : "Gốc"}
-              </button>
+              </button></div>
             </div>
           )}
         </div>

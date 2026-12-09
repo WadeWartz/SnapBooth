@@ -1,7 +1,8 @@
 export const layouts = {
   strip: { name: "Strip 1×4", cols: 1, rows: 4, footer: 28 },
   grid: { name: "Grid 2×2", cols: 2, rows: 2, footer: 28 },
-  single: { name: "Single / Polaroid", cols: 1, rows: 1, footer: 112 },
+  single: { name: "Ảnh đơn", cols: 1, rows: 1, footer: 28 },
+  polaroid: { name: "Polaroid", cols: 1, rows: 1, footer: 112 },
 };
 export type Layout = keyof typeof layouts;
 

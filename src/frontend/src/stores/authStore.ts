@@ -9,7 +9,9 @@ export interface AuthUser {
 
 const KEY = "snapbooth-auth";
 
-function load(): { token: string; user: AuthUser } | null {
+interface StoredAuth { token: string; user: AuthUser; refreshToken?: string }
+
+function load(): StoredAuth | null {
   try {
     const raw = localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY);
     return raw ? JSON.parse(raw) : null;
@@ -22,8 +24,13 @@ interface AuthState {
   token: string | null;
   user: AuthUser | null;
   /** remember = true lưu localStorage (giữ sau khi đóng trình duyệt), false lưu sessionStorage */
-  setAuth: (token: string, user: AuthUser, remember: boolean) => void;
-  logout: () => void;
+  refreshToken?: string;
+  sessionVersion: number;
+  expired: boolean;
+  setAuth: (token: string, user: AuthUser, remember: boolean, refreshToken?: string) => void;
+  updateUser: (user: AuthUser) => void;
+  renew: (token: string) => void;
+  logout: (expired?: boolean) => void;
 }
 
 const clearStorage = () => {
@@ -33,13 +40,30 @@ const clearStorage = () => {
 export const useAuthStore = create<AuthState>((set) => ({
   token: load()?.token ?? null,
   user: load()?.user ?? null,
-  setAuth: (token, user, remember) => {
+  refreshToken: load()?.refreshToken,
+  sessionVersion: 0,
+  expired: false,
+  setAuth: (token, user, remember, refreshToken) => {
     clearStorage();
-    try { (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify({ token, user })); } catch { /* bỏ qua */ }
-    set({ token, user });
+    try { (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify({ token, user, refreshToken })); } catch { /* Storage may be unavailable. */ }
+    set(s => ({ token, user, refreshToken, expired: false, sessionVersion: s.sessionVersion + 1 }));
   },
-  logout: () => {
+  updateUser: user => set(state => {
+    try {
+      const storage = localStorage.getItem(KEY) ? localStorage : sessionStorage;
+      storage.setItem(KEY, JSON.stringify({ token: state.token, user, refreshToken: state.refreshToken }));
+    } catch { /* Keep the updated profile in memory. */ }
+    return { user };
+  }),
+  renew: token => set(state => {
+    try {
+      const storage = localStorage.getItem(KEY) ? localStorage : sessionStorage;
+      storage.setItem(KEY, JSON.stringify({ token, user: state.user, refreshToken: state.refreshToken }));
+    } catch { /* Keep the renewed session in memory. */ }
+    return { token };
+  }),
+  logout: (expired = false) => {
     clearStorage();
-    set({ token: null, user: null });
+    set(s => ({ token: null, user: null, refreshToken: undefined, expired, sessionVersion: s.sessionVersion + 1 }));
   },
 }));

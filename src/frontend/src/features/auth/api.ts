@@ -20,13 +20,13 @@ export async function registerHost({ fullName, email, password, termsAccepted }:
 }
 
 /** Authenticate against the versioned API and unwrap its success envelope. */
-export async function loginHost({ email, password, remember }: LoginValues): Promise<{ token: string; user: AuthUser }> {
+export async function loginHost({ email, password, remember }: LoginValues): Promise<{ token: string; refreshToken?: string; user: AuthUser }> {
   try {
     const { data: { data } } = await api.post<{
-      data: { access_token: string; user: { id: string; full_name: string; email: string; role: AuthUser["role"] } };
+      data: { access_token: string; refresh_token?: string; user: { id: string; full_name: string; email: string; role: AuthUser["role"] } };
     }>(authPath("/login"), { email, password, remember_me: remember });
     const u = data.user;
-    return { token: data.access_token, user: { id: u.id, fullName: u.full_name, email: u.email, role: u.role } };
+    return { token: data.access_token, refreshToken: data.refresh_token, user: { id: u.id, fullName: u.full_name, email: u.email, role: u.role } };
   } catch (e) {
     if (axios.isAxiosError(e) && e.response?.status === 401) throw new Error("Email hoặc mật khẩu chưa đúng.");
     throw e;
@@ -35,7 +35,11 @@ export async function loginHost({ email, password, remember }: LoginValues): Pro
 
 /** POST /api/v1/auth/forgot-password */
 export async function requestPasswordReset({ email }: ForgotValues) {
-  await api.post(authPath("/forgot-password"), { email });
+  const { data } = await api.post<{ data?: { dev_reset_token?: string } }>(
+    authPath("/forgot-password"),
+    { email },
+  );
+  return data.data?.dev_reset_token;
 }
 
 export function getErrorMessage(e: unknown) {

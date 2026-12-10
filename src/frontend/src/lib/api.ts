@@ -1,63 +1,71 @@
-import axios, { type InternalAxiosRequestConfig } from "axios";
+import axios from "axios";
 import { useAuthStore } from "@/stores/authStore";
 
-const baseURL = import.meta.env.VITE_API_URL ?? "/api/v1";
-export const api = axios.create({ baseURL });
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL ?? "/api/v1" });
+
+interface SessionRequest {
+  sessionVersion?: number;
+  retried?: boolean;
+}
+
+// Keep refresh requests out of the main client's 401 interceptor.
+type RefreshAccess = (refreshToken: string) => Promise<string>;
+let refreshAccess: RefreshAccess | undefined;
+export function configureSessionRefresh(handler: RefreshAccess) {
+  refreshAccess = handler;
+}
+
+const refreshClient = axios.create({ baseURL: api.defaults.baseURL });
+const apiBase = api.defaults.baseURL?.replace(/\/$/, "") ?? "";
+const refreshPath = apiBase.endsWith("/v1") ? "/auth/refresh" : "/v1/auth/refresh";
+refreshAccess = async (refreshToken) => {
+  const { data } = await refreshClient.post<{ data: { access_token: string } }>(
+    refreshPath,
+    { refresh_token: refreshToken },
+  );
+  return data.data.access_token;
+};
+
+let pending: { version: number; promise: Promise<string> } | undefined;
 
 api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token;
-  if (token && !config.headers.Authorization) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const state = useAuthStore.getState();
+  if (state.token) {
+    config.headers.Authorization = `Bearer ${state.token}`;
+    (config as SessionRequest).sessionVersion = state.sessionVersion;
   }
   return config;
 });
 
-let refreshPromise: Promise<string | null> | null = null;
-
-async function refreshHostAccessToken(): Promise<string | null> {
-  const { refreshToken, setAccessToken } = useAuthStore.getState();
-  if (!refreshToken) return null;
-
-  if (!refreshPromise) {
-    const versioned = baseURL.replace(/\/$/, "").endsWith("/v1");
-    const refreshUrl = `${baseURL.replace(/\/$/, "")}${versioned ? "/auth/refresh" : "/v1/auth/refresh"}`;
-    refreshPromise = axios
-      .post<{ data: { access_token: string } }>(refreshUrl, { refresh_token: refreshToken })
-      .then((res) => {
-        const nextToken = res.data?.data?.access_token ?? null;
-        if (nextToken) setAccessToken(nextToken);
-        return nextToken;
-      })
-      .catch(() => null)
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
-  return refreshPromise;
-}
-
-// Token hết hạn: tự động gọi POST /auth/refresh trước khi đăng xuất Host
+// Token hết hạn: đang đăng nhập mà nhận 401 thì tự đăng xuất
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
-    if (!axios.isAxiosError(error) || !error.config) {
-      return Promise.reject(error);
+    if (!axios.isAxiosError(error) || error.response?.status !== 401 || !error.config) throw error;
+    const config = error.config as typeof error.config & SessionRequest;
+    const state = useAuthStore.getState();
+    if (!state.token || config.sessionVersion !== state.sessionVersion || config.url?.includes("/auth/")) throw error;
+    if (config.retried || !state.refreshToken || !refreshAccess) {
+      state.logout(true);
+      throw error;
     }
-
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-    const { token, logout } = useAuthStore.getState();
-    const sentAuth = originalRequest.headers?.Authorization;
-    const isHostRequest = Boolean(token && sentAuth === `Bearer ${token}`);
-
-    if (error.response?.status === 401 && isHostRequest && !originalRequest._retry) {
-      originalRequest._retry = true;
-      const newToken = await refreshHostAccessToken();
-      if (newToken) {
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return api(originalRequest);
+    config.retried = true;
+    if (config.headers.Authorization === `Bearer ${state.token}`) {
+      const version = state.sessionVersion;
+      if (!pending || pending.version !== version) {
+        pending = { version, promise: refreshAccess(state.refreshToken).finally(() => {
+          if (pending?.version === version) pending = undefined;
+        }) };
       }
-      logout();
+      try {
+        const token = await pending.promise;
+        if (version !== useAuthStore.getState().sessionVersion) throw error;
+        state.renew(token);
+      } catch (cause) {
+        if (version === useAuthStore.getState().sessionVersion) state.logout(true);
+        throw cause;
+      }
     }
-    return Promise.reject(error);
+    return api.request(config);
   },
 );

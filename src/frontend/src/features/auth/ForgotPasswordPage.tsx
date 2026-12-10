@@ -12,13 +12,14 @@ import { forgotSchema, type ForgotValues } from "./schemas";
 
 export default function ForgotPasswordPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [devResetToken, setDevResetToken] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ForgotValues>({
     resolver: zodResolver(forgotSchema),
   });
 
   const onSubmit = async (values: ForgotValues) => {
     try {
-      await requestPasswordReset(values);
+      setDevResetToken(await requestPasswordReset(values) ?? null);
       setSentTo(values.email);
     } catch (e) {
       toast.error(getErrorMessage(e));
@@ -38,7 +39,18 @@ export default function ForgotPasswordPage() {
           <p className="mt-2 text-sm leading-relaxed text-plum/70">
             Nếu <strong className="text-plum">{sentTo}</strong> đã đăng ký, bạn sẽ nhận được đường dẫn đặt lại mật khẩu trong ít phút. Nhớ xem cả thư rác.
           </p>
-          <Button variant="outline" size="lg" className="mt-6" onClick={() => setSentTo(null)}>Dùng email khác</Button>
+          {devResetToken && (
+            <Link
+              to={`/reset-password?token=${encodeURIComponent(devResetToken)}`}
+              className="mt-4 inline-block font-bold text-brand underline"
+            >
+              Mở liên kết đặt lại (môi trường phát triển)
+            </Link>
+          )}
+          <Button variant="outline" size="lg" className="mt-6" onClick={() => {
+            setSentTo(null);
+            setDevResetToken(null);
+          }}>Dùng email khác</Button>
         </div>
       ) : (
         <>

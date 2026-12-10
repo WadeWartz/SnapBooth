@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Check, Loader2, X } from "lucide-react";
-import { toast } from "sonner";
 import {
   fetchFrames,
   fetchLayouts,
@@ -14,44 +14,23 @@ export interface StudioSelection {
 }
 
 interface LayoutFramePickerProps {
+  allowedLayouts: string[];
   onContinue: (selection: StudioSelection) => void;
   onClose: () => void;
 }
 
 export default function LayoutFramePicker({
+  allowedLayouts,
   onContinue,
   onClose,
 }: LayoutFramePickerProps) {
-  const [layouts, setLayouts] = useState<LayoutOption[]>([]);
-  const [frames, setFrames] = useState<FrameOption[]>([]);
   const [layoutId, setLayoutId] = useState<LayoutOption["id"] | null>(null);
   const [frameId, setFrameId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([fetchLayouts(), fetchFrames()])
-      .then(([availableLayouts, availableFrames]) => {
-        if (!active) return;
-        setLayouts(availableLayouts);
-        setFrames(availableFrames);
-        setLayoutId(availableLayouts[0]?.id ?? null);
-      })
-      .catch((error: unknown) => {
-        console.error("Could not load studio options:", error);
-        toast.error("Không thể tải bố cục và khung ảnh. Vui lòng thử lại.");
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const selectedLayout = layouts.find((layout) => layout.id === layoutId);
-
+  const layoutQuery = useQuery({ queryKey: ["studio-layouts"], queryFn: fetchLayouts });
+  const frameQuery = useQuery({ queryKey: ["studio-frames"], queryFn: fetchFrames });
+  const frames = frameQuery.data ?? [];
+  const layouts = (layoutQuery.data ?? []).filter(({ id }) => allowedLayouts.includes(id));
+  const selectedLayout = layouts.find((layout) => layout.id === layoutId) ?? layouts[0];
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <section
@@ -70,10 +49,12 @@ export default function LayoutFramePicker({
           </button>
         </div>
 
-        {isLoading ? (
+        {layoutQuery.isLoading || frameQuery.isLoading ? (
           <div className="flex h-48 items-center justify-center gap-2 text-sm text-plum/60">
             <Loader2 className="size-4 animate-spin" /> Đang tải lựa chọn...
           </div>
+        ) : layoutQuery.isError || frameQuery.isError ? (
+          <p role="alert" className="mt-8 text-red-700">Không tải được lựa chọn. <button className="font-bold underline" onClick={() => { void layoutQuery.refetch(); void frameQuery.refetch(); }}>Thử lại</button></p>
         ) : layouts.length === 0 ? (
           <p role="alert" className="mt-8 rounded-xl bg-red-50 p-4 text-sm text-red-700">
             Không có bố cục khả dụng. Vui lòng tải lại trang hoặc thử lại sau.
@@ -86,15 +67,15 @@ export default function LayoutFramePicker({
                 <button
                   type="button"
                   key={layout.id}
-                  aria-pressed={layout.id === layoutId}
+                  aria-pressed={layout.id === selectedLayout?.id}
                   onClick={() => setLayoutId(layout.id)}
                   className={`rounded-2xl border p-4 text-left transition ${
-                    layout.id === layoutId ? "border-brand bg-blush" : "border-black/10 bg-white hover:border-brand/50"
+                    layout.id === selectedLayout?.id ? "border-brand bg-blush" : "border-black/10 bg-white hover:border-brand/50"
                   }`}
                 >
                   <span className="flex items-center justify-between font-extrabold">
                     {layout.name}
-                    {layout.id === layoutId && <Check className="size-4 text-brand" />}
+                    {layout.id === selectedLayout?.id && <Check className="size-4 text-brand" />}
                   </span>
                   <span className="mt-1 block text-xs text-plum/65">{layout.description}</span>
                   <span className="mt-2 block text-[11px] font-bold text-brand">{layout.capture_count} ảnh</span>

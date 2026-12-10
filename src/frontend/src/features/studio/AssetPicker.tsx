@@ -1,24 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { getErrorMessage } from "@/features/auth/api";
 import { Search } from "lucide-react";
 
-type Asset = { id: string; name: string; file_url: string; preview_url?: string; tags?: { theme?: string[] } };
-const motifs = [
-  ["Pink Flower","🌸","Flower"], ["Love Heart","💗","Wedding"], ["Sparkles","✨","Cute"],
-  ["Daisy","🌼","Flower"], ["Butterfly","🦋","Cute"], ["Ribbon","🎀","Wedding"],
-];
-function stickerSamples(): Asset[] {
-  return motifs.map(([name, symbol, theme]) => {
-    const tile = document.createElement("canvas");
-    tile.width = tile.height = 160;
-    const ctx = tile.getContext("2d")!;
-    ctx.font = '112px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(symbol,80,86);
-    return { id: name, name, file_url: tile.toDataURL(), tags: { theme: [theme] } };
-  });
-}
+type Asset = { id: string; name: string; type?: string; file_url: string; preview_url?: string; tags?: { theme?: string[]; mood?: string[]; color?: string[] } };
 
 // The development seed references sample images in Cloudinary's demo account.
 const seedFiles = ["frames/vintage_polaroid", "frames/cyberpunk_neon", "stickers/party_hat", "stickers/sparkles"];
@@ -30,12 +15,17 @@ function resolveSeedAsset(asset: Asset): Asset {
   return { ...asset, file_url: url, preview_url: url };
 }
 
-export default function AssetPicker({ type, disabled, onPick }: {
-  type: "frame" | "sticker"; disabled: boolean; onPick: (asset: Asset) => void;
+export default function AssetPicker({ type, disabled, onPick, advisor, onManual }: {
+  advisor: boolean; onManual: () => void; type: "frame" | "sticker"; disabled: boolean; onPick: (asset: Asset) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [concept, setConcept] = useState("");
+  const [suggestion, setSuggestion] = useState("");
+  const [recommendations, setRecommendations] = useState<Asset[]>([]);
+  const [conceptTags, setConceptTags] = useState<{ theme: string[]; mood: string[]; color: string[] } | null>(null);
+  const [conceptStatus, setConceptStatus] = useState<"idle" | "loading" | "error" | "ready">("idle");
+  const [conceptError, setConceptError] = useState("");
   const [theme, setTheme] = useState("");
-  const [samples] = useState(() => type === "sticker" ? stickerSamples() : []);
   const [retry, setRetry] = useState(0);
   const [items, setItems] = useState<Asset[]>([]);
   const [status, setStatus] = useState("loading");
@@ -56,14 +46,58 @@ export default function AssetPicker({ type, disabled, onPick }: {
     load().catch(() => { if (!controller.signal.aborted) setStatus("error"); });
     return () => controller.abort();
   }, [type, retry]);
-  const all = [...samples.map(s => items.find(a => a.name === s.name) ?? s), ...items.filter(a => !samples.some(s => s.name === a.name))];
+  const all = items;
   const themes = [...new Set(all.flatMap(a => a.tags?.theme ?? []))];
   const visible = all.filter(a => (!theme || a.tags?.theme?.includes(theme)) && a.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  return <><label className="asset-search"><Search size={14}/><input aria-label="Tìm trong thư viện" placeholder={type === "frame" ? "Tìm kiếm khung…" : "Tìm kiếm sticker…"} value={query} onChange={e => setQuery(e.target.value)}/></label>
+  async function getRecommendations(prompt = concept.trim()) {
+    if (prompt.length < 3 || conceptStatus === "loading") return;
+    setSuggestion(prompt);
+    setConceptStatus("loading");
+    setConceptError("");
+    setRecommendations([]);
+    setConceptTags(null);
+    try {
+      const themes = [...new Set(items.flatMap(asset => asset.tags?.theme ?? []))];
+      const moods = [...new Set(items.flatMap(asset => asset.tags?.mood ?? []))];
+      const normalizedPrompt = prompt.toLocaleLowerCase();
+      const theme = themes.find(tag => normalizedPrompt.includes(tag.toLocaleLowerCase()));
+      const mood = moods.find(tag => normalizedPrompt.includes(tag.toLocaleLowerCase()));
+      const { data } = await api.get("/assets/ai-recommendations", {
+        params: { ...(theme ? { theme } : {}), ...(mood ? { mood } : {}), limit: 20 },
+      });
+      const result = data.data as { items: Asset[] };
+      setRecommendations(result.items.filter(asset => asset.type === type).map(resolveSeedAsset));
+      setConceptTags({ theme: theme ? [theme] : [], mood: mood ? [mood] : [], color: [] });
+      setConceptStatus("ready");
+    } catch (error) {
+      setConceptError(getErrorMessage(error));
+      setConceptStatus("error");
+    }
+  }
+  const quickPrompts = ["Đám cưới vintage", "Sinh nhật vui tươi", "Tốt nghiệp rực rỡ", "Tiệc tối thanh lịch"];
+  return <>{advisor && <section className="mb-3 space-y-2">
+    <label>Chủ đề của sự kiện<textarea maxLength={250} placeholder="Ví dụ: tiệc cưới vintage trong vườn" value={concept} onChange={e => setConcept(e.target.value)} /></label>
+    <div className="flex flex-wrap gap-2">{quickPrompts.map(prompt => <button type="button" key={prompt} disabled={conceptStatus === "loading"}
+      onClick={() => setConcept(prompt)} className="rounded-full border px-3 py-1 text-xs">{prompt}</button>)}</div>
+    {concept.trim().length < 3 && <small>Nhập ít nhất 3 ký tự hoặc chọn một chủ đề.</small>}
+    <button type="button" disabled={concept.trim().length < 3 || conceptStatus === "loading"} onClick={() => void getRecommendations()}>
+      {conceptStatus === "loading" ? "Đang phân tích…" : "Gợi ý cho tôi"}
+    </button>
+    {suggestion && <div className="space-y-2">
+      {conceptStatus === "loading" && <p role="status">Đang phân tích chủ đề và tìm tài nguyên phù hợp…</p>}
+      {conceptStatus === "error" && <p role="alert">AI Advisor hiện không khả dụng: {conceptError} Bạn vẫn có thể duyệt thư viện thủ công.</p>}
+      {conceptStatus === "ready" && <><p role="status">{recommendations.length ? "Gợi ý từ AI theo nội dung bạn nhập." : "Chưa tìm thấy tài nguyên phù hợp. Hãy chọn thủ công trong thư viện."}</p>
+        {conceptTags && <p className="text-xs text-plum/70">Chủ đề: {[...conceptTags.theme, ...conceptTags.mood, ...conceptTags.color].join(" · ") || "Chưa trích xuất được thẻ"}</p>}
+        <div className="asset-grid">{recommendations.map(asset => <button type="button" key={asset.id} disabled={disabled} onClick={() => onPick(asset)}>
+          <img alt="" src={asset.preview_url || asset.file_url}/><strong>{asset.name}</strong></button>)}</div>
+      </>}
+    </div>}<button type="button" onClick={onManual}>Quay lại chọn tay</button></section>}
+    {!advisor && <><label className="asset-search"><Search size={14}/><input aria-label="Tìm trong thư viện" placeholder={type === "frame" ? "Tìm kiếm khung…" : "Tìm kiếm sticker…"} value={query} onChange={e => setQuery(e.target.value)}/></label>
     <div className="theme-chips">{["",...themes].map(tag => <button key={tag} aria-pressed={tag === theme} onClick={() => setTheme(tag)}>{tag || "Tất cả"}</button>)}</div>
     <div className="asset-grid">{visible.map(asset => <button key={asset.id} disabled={disabled} onClick={() => onPick(asset)}>
     <img src={asset.preview_url || asset.file_url} alt="" loading="lazy"/><strong>{asset.name}</strong><small>{type === "frame" ? "Frame" : "Sticker"}</small>
   </button>)}</div>{!visible.length && status === "ready" && <p>Không tìm thấy tài nguyên.</p>}
+    </>}
     {status === "loading" && <small role="status">Đang tải thư viện…</small>}
     {status === "error" && <small role="status">Không tải được thư viện sự kiện. <button onClick={() => setRetry(retry + 1)}>Thử lại</button></small>}</>;
 }

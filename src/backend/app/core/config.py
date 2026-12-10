@@ -51,6 +51,9 @@ class Settings(BaseSettings):
 
     # AI Concept Advisor (Groq)
     GROQ_API_KEY: Optional[str] = None
+    GROQ_MODEL: str = "qwen/qwen3.8-27b"
+    GROQ_TIMEOUT_SECONDS: float = 3.0
+    GROQ_API_BASE_URL: str = "https://api.groq.com/openai/v1"
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod

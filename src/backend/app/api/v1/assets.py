@@ -166,8 +166,16 @@ async def ai_recommendations(
     result = await db.execute(query)
     assets = result.scalars().all()
 
-    # Double-check: filter out any "Others" that slipped through
-    filtered = [a for a in assets if "Others" not in (a.tags or {}).get("theme", [])]
+    # Double-check: filter out any "Others" (case-insensitive) or empty theme
+    filtered = [
+        a
+        for a in assets
+        if (a.tags or {}).get("theme")
+        and not any(
+            isinstance(t, str) and t.strip().lower() == "others"
+            for t in (a.tags or {}).get("theme", [])
+        )
+    ]
     items = [_to_response(a) for a in filtered]
 
     list_resp = AssetListResponse(items=items, total=len(items), page=1, limit=limit)

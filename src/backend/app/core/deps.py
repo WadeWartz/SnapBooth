@@ -92,6 +92,11 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session expired due to a credential update. Please log in again.",
         )
+    if payload.get("session_revision", 0) != user.session_revision:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been invalidated. Please log in again.",
+        )
 
     return user
 

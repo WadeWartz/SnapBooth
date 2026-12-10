@@ -1,8 +1,12 @@
+import asyncio
+from io import BytesIO
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import AsyncGenerator
 
+import httpx
 import pytest
+from PIL import Image
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -17,8 +21,73 @@ from app.models.event import Event
 from app.models.guest_session import GuestSession
 from app.models.user import User
 from app.main import fastapi_app as app
+from app.services.download_service import DownloadLimits, DownloadManager
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+
+
+class ChunkedMediaStream(httpx.AsyncByteStream):
+    def __init__(self, content: bytes, chunk_size: int) -> None:
+        self.content = content
+        self.chunk_size = chunk_size
+
+    async def __aiter__(self):
+        for offset in range(0, len(self.content), self.chunk_size):
+            yield self.content[offset : offset + self.chunk_size]
+
+
+@pytest.fixture()
+def image_bytes_factory():
+    def build(image_format: str = "PNG") -> bytes:
+        output = BytesIO()
+        Image.new("RGB", (3, 2), color=(20, 80, 140)).save(
+            output,
+            format=image_format,
+        )
+        return output.getvalue()
+
+    return build
+
+
+@pytest.fixture()
+def media_transport_factory(image_bytes_factory):
+    def build(
+        *,
+        status_code: int = 200,
+        image_format: str = "PNG",
+        body: bytes | None = None,
+        declared_length: int | None = None,
+        include_content_length: bool = True,
+        delay_seconds: float = 0,
+        exception: Exception | None = None,
+        chunk_size: int = 7,
+        extra_headers: dict[str, str] | None = None,
+    ) -> httpx.MockTransport:
+        content = image_bytes_factory(image_format) if body is None else body
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            if delay_seconds:
+                await asyncio.sleep(delay_seconds)
+            if exception is not None:
+                raise exception
+
+            headers = {
+                "Content-Type": f"image/{image_format.lower()}",
+                **(extra_headers or {}),
+            }
+            if include_content_length:
+                headers["Content-Length"] = str(
+                    len(content) if declared_length is None else declared_length
+                )
+            return httpx.Response(
+                status_code,
+                headers=headers,
+                stream=ChunkedMediaStream(content, chunk_size),
+            )
+
+        return httpx.MockTransport(handler)
+
+    return build
 
 
 @pytest.fixture()
@@ -64,6 +133,66 @@ async def async_client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, 
 
 
 @pytest.fixture()
+async def download_runtime(
+    async_client: AsyncClient,
+    db_session: AsyncSession,
+    media_transport_factory,
+) -> AsyncGenerator[DownloadManager, None]:
+    media_client = httpx.AsyncClient(
+        transport=media_transport_factory(image_format="PNG"),
+        timeout=None,
+    )
+    manager = DownloadManager(
+        DownloadLimits(
+            max_queued_operations=4,
+            max_preparing_operations=2,
+            max_ready_archives=4,
+            max_active_transfers=2,
+            max_media_transfers=2,
+            max_source_bytes=1024 * 1024,
+            max_archive_bytes=4 * 1024 * 1024,
+            max_aggregate_bytes=8 * 1024 * 1024,
+            zip_workers=1,
+            connect_timeout_seconds=1,
+            read_timeout_seconds=1,
+            pool_timeout_seconds=1,
+            operation_timeout_seconds=10,
+            max_retries=1,
+            retry_backoff_seconds=0,
+            idle_expiry_seconds=60,
+            response_chunk_bytes=32,
+        ),
+        cloud_name="test-cloud",
+        media_client=media_client,
+    )
+    await manager.start()
+    old_values = (
+        app.state.download_http_client,
+        app.state.download_manager,
+        app.state.download_session_factory,
+    )
+    app.state.download_http_client = media_client
+    app.state.download_manager = manager
+    app.state.download_session_factory = async_sessionmaker(
+        bind=db_session.bind,
+        class_=AsyncSession,
+        expire_on_commit=False,
+        autoflush=False,
+        autocommit=False,
+    )
+    try:
+        yield manager
+    finally:
+        await manager.shutdown()
+        await media_client.aclose()
+        (
+            app.state.download_http_client,
+            app.state.download_manager,
+            app.state.download_session_factory,
+        ) = old_values
+
+
+@pytest.fixture()
 async def authorization_principals(db_session: AsyncSession) -> dict:
     """Create persisted Guest, Host, Admin, and cross-Event authorization fixtures."""
     host = User(
@@ -87,7 +216,22 @@ async def authorization_principals(db_session: AsyncSession) -> dict:
         is_active=True,
         full_name="Album Admin",
     )
-    db_session.add_all([host, other_host, admin])
+    inactive_admin = User(
+        email=f"inactive-admin-{uuid.uuid4().hex}@snapbooth.test",
+        hashed_password="test-hash",
+        role="admin",
+        is_active=False,
+        full_name="Inactive Admin",
+    )
+    deleted_admin = User(
+        email=f"deleted-admin-{uuid.uuid4().hex}@snapbooth.test",
+        hashed_password="test-hash",
+        role="admin",
+        is_active=True,
+        full_name="Deleted Admin",
+    )
+    deleted_admin.deleted_at = datetime.now(timezone.utc)
+    db_session.add_all([host, other_host, admin, inactive_admin, deleted_admin])
     await db_session.flush()
 
     event = Event(
@@ -148,6 +292,10 @@ async def authorization_principals(db_session: AsyncSession) -> dict:
         "other_host_token": user_token(other_host),
         "admin": admin,
         "admin_token": user_token(admin),
+        "inactive_admin": inactive_admin,
+        "inactive_admin_token": user_token(inactive_admin),
+        "deleted_admin": deleted_admin,
+        "deleted_admin_token": user_token(deleted_admin),
         "event": event,
         "other_event": other_event,
         "guest": guest,

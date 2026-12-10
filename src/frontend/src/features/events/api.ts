@@ -75,6 +75,15 @@ export async function updateHostEventStatus(eventId: string, status: EventStatus
   return data.data;
 }
 
+export async function regenerateEventQr(eventId: string): Promise<HostEvent> {
+  const { data } = await api.post<{ data: HostEvent }>(eventPath(`/${eventId}/qr`));
+  return data.data;
+}
+
+export async function deleteHostEvent(eventId: string): Promise<void> {
+  await api.delete(eventPath(`/${eventId}`));
+}
+
 export async function getPublicEventByCode(eventCode: string): Promise<PublicEvent> {
   const { data } = await api.get<{ data: PublicEvent }>(
     eventPath(`/code/${encodeURIComponent(eventCode.trim().toUpperCase())}`),

@@ -3,12 +3,15 @@ import {
   CalendarDays,
   ChevronRight,
   Copy,
+  FolderDown,
   Images,
   Loader2,
   LogOut,
   Plus,
   QrCode,
+  RefreshCw,
   Settings2,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -16,10 +19,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Logo } from "@/components/Logo";
 import { getErrorMessage } from "@/features/auth/api";
+import { downloadEventAlbumZip } from "@/features/camera/api";
 import { useAuthStore } from "@/stores/authStore";
 import {
   createHostEvent,
+  deleteHostEvent,
   listHostEvents,
+  regenerateEventQr,
   updateHostEventStatus,
   type AllowedLayout,
   type EventStatus,
@@ -57,6 +63,10 @@ export default function DashboardPage() {
   const [selectedLayouts, setSelectedLayouts] = useState<AllowedLayout[]>(["single", "1x4", "2x2", "polaroid"]);
   const [isCreating, setIsCreating] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [downloadingEventId, setDownloadingEventId] = useState<string | null>(null);
+  const [qrEvent, setQrEvent] = useState<HostEvent | null>(null);
+  const [isRegeneratingQr, setIsRegeneratingQr] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -146,6 +156,52 @@ export default function DashboardPage() {
     }
   };
 
+  const handleDownloadZip = async (event: HostEvent) => {
+    try {
+      setDownloadingEventId(event.id);
+      const result = await downloadEventAlbumZip(event.id);
+      if (result.partial && result.skipped_photos > 0) {
+        toast.warning(`Đã tải album "${event.title}" (bỏ qua ${result.skipped_photos} ảnh lỗi).`);
+      } else {
+        toast.success(`Đã tải xuống album ZIP "${event.title}" (${result.processed_photos} ảnh).`);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setDownloadingEventId(null);
+    }
+  };
+
+  const handleRegenerateQr = async (event: HostEvent) => {
+    try {
+      setIsRegeneratingQr(true);
+      const updated = await regenerateEventQr(event.id);
+      setEvents((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setQrEvent(updated);
+      toast.success("Đã tạo lại mã QR cho sự kiện.");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setIsRegeneratingQr(false);
+    }
+  };
+
+  const handleDeleteEvent = async (event: HostEvent) => {
+    if (!window.confirm(`Xóa sự kiện "${event.title}" (${event.event_code})? Sự kiện sẽ bị ẩn khỏi danh sách và khách không thể truy cập nữa.`)) {
+      return;
+    }
+    try {
+      setDeletingId(event.id);
+      await deleteHostEvent(event.id);
+      setEvents((prev) => prev.filter((item) => item.id !== event.id));
+      toast.success(`Đã xóa sự kiện "${event.title}".`);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-cream">
       <header className="border-b border-black/5 bg-white/80">
@@ -226,8 +282,8 @@ export default function DashboardPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleCopyCode(event.event_code)}
-                    title="Sao chép mã sự kiện"
+                    onClick={() => setQrEvent(event)}
+                    title="Xem mã QR sự kiện"
                     className="rounded-xl bg-lilac p-3 text-brand transition-colors hover:bg-blush"
                   >
                     <QrCode className="size-5" />
@@ -251,13 +307,31 @@ export default function DashboardPage() {
                   </button>
                 </div>
 
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <Link
                     to={`/e/${event.event_code}`}
                     className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
                   >
                     Mở sự kiện <ChevronRight className="size-3.5" />
                   </Link>
+                  {event.photo_count > 0 && (
+                    <button
+                      type="button"
+                      disabled={downloadingEventId === event.id}
+                      onClick={() => handleDownloadZip(event)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-cream px-3.5 py-2 text-xs font-bold text-plum hover:border-brand/40 hover:text-brand disabled:opacity-50"
+                    >
+                      {downloadingEventId === event.id ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" /> Đang nén…
+                        </>
+                      ) : (
+                        <>
+                          <FolderDown className="size-3.5" /> Tải ZIP
+                        </>
+                      )}
+                    </button>
+                  )}
                   {event.status !== "archived" && (
                     <button
                       type="button"
@@ -272,12 +346,85 @@ export default function DashboardPage() {
                           : "Mở hoạt động"}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    disabled={deletingId === event.id}
+                    onClick={() => handleDeleteEvent(event)}
+                    title="Xóa sự kiện"
+                    aria-label={`Xóa sự kiện ${event.title}`}
+                    className="grid size-9 place-items-center rounded-full border border-black/10 text-plum/60 hover:border-red-300 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                  >
+                    {deletingId === event.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+                  </button>
                 </div>
               </article>
             ))}
           </div>
         )}
       </main>
+
+      {qrEvent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="event-qr-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl ring-1 ring-black/5">
+            <div className="flex items-center justify-between">
+              <div className="text-left">
+                <p className="text-[11px] font-extrabold uppercase tracking-widest text-brand">Mã QR sự kiện</p>
+                <h2 id="event-qr-title" className="mt-0.5 text-lg font-extrabold">{qrEvent.title}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrEvent(null)}
+                aria-label="Đóng"
+                className="rounded-full p-2 text-plum/60 hover:bg-blush hover:text-brand"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="mt-5 flex justify-center rounded-2xl bg-cream p-5">
+              {qrEvent.qr_code_url ? (
+                <img
+                  src={qrEvent.qr_code_url}
+                  alt={`Mã QR phòng ${qrEvent.event_code}`}
+                  className="size-52 rounded-xl bg-white p-2 object-contain shadow-xs"
+                />
+              ) : (
+                <div className="grid size-52 place-items-center text-xs text-plum/60">
+                  Chưa có ảnh QR. Bấm "Tạo lại mã QR".
+                </div>
+              )}
+            </div>
+
+            <p className="mt-3 text-xs text-plum/70">
+              Mã phòng: <strong className="tracking-widest text-brand">{qrEvent.event_code}</strong>
+            </p>
+
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleCopyCode(qrEvent.event_code)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2 text-xs font-bold text-white hover:bg-brand-dark"
+              >
+                <Copy className="size-3.5" /> Sao chép mã
+              </button>
+              <button
+                type="button"
+                disabled={isRegeneratingQr}
+                onClick={() => handleRegenerateQr(qrEvent)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 px-4 py-2 text-xs font-bold text-brand hover:bg-blush disabled:opacity-50"
+              >
+                <RefreshCw className={`size-3.5 ${isRegeneratingQr ? "animate-spin" : ""}`} />
+                {isRegeneratingQr ? "Đang tạo…" : "Tạo lại QR"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showCreateModal && (
         <div

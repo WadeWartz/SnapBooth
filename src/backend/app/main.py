@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 
+import httpx
 import socketio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,7 @@ from app.core.database import AsyncSessionLocal
 from app.core.exceptions import register_exception_handlers
 from app.core.responses import success_response
 from app.realtime.photo_socket import sio
+from app.services.download_service import DownloadLimits, DownloadManager
 from app.services.photo_outbox_service import run_outbox_worker
 
 
@@ -20,6 +22,19 @@ def create_app() -> FastAPI:
     """Create and configure the unified SnapBooth FastAPI application."""
     @asynccontextmanager
     async def lifespan(application: FastAPI):
+        media_client = httpx.AsyncClient(
+            timeout=None,
+            follow_redirects=False,
+        )
+        download_manager = DownloadManager(
+            DownloadLimits.from_settings(settings),
+            cloud_name=settings.CLOUDINARY_CLOUD_NAME,
+            media_client=media_client,
+        )
+        await download_manager.start()
+        application.state.download_http_client = media_client
+        application.state.download_manager = download_manager
+        application.state.download_session_factory = AsyncSessionLocal
         worker = asyncio.create_task(
             run_outbox_worker(
                 application.state.photo_outbox_session_factory,
@@ -36,6 +51,8 @@ def create_app() -> FastAPI:
                 await worker
             except asyncio.CancelledError:
                 pass
+            await download_manager.shutdown()
+            await media_client.aclose()
 
     application = FastAPI(
         title=settings.PROJECT_NAME,
@@ -47,6 +64,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     application.state.photo_outbox_session_factory = AsyncSessionLocal
+    application.state.download_http_client = None
+    application.state.download_manager = None
+    application.state.download_session_factory = AsyncSessionLocal
 
     # CORS Middleware Configuration
     origins = settings.CORS_ORIGINS if settings.CORS_ORIGINS else ["*"]
@@ -56,7 +76,15 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Page", "X-Page-Size", "X-Total-Count"],
+        expose_headers=[
+            "X-Page",
+            "X-Page-Size",
+            "X-Total-Count",
+            "Content-Disposition",
+            "Content-Range",
+            "Accept-Ranges",
+            "ETag",
+        ],
     )
 
     # Register standard exception handlers

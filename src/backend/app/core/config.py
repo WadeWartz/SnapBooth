@@ -49,6 +49,25 @@ class Settings(BaseSettings):
     CLOUDINARY_API_KEY: Optional[str] = None
     CLOUDINARY_API_SECRET: Optional[str] = None
 
+    # Feature 009 limits remain unset until deployment benchmarks are approved.
+    DOWNLOAD_MAX_QUEUED_OPERATIONS: Optional[int] = None
+    DOWNLOAD_MAX_PREPARING_OPERATIONS: Optional[int] = None
+    DOWNLOAD_MAX_READY_ARCHIVES: Optional[int] = None
+    DOWNLOAD_MAX_ACTIVE_TRANSFERS: Optional[int] = None
+    DOWNLOAD_MAX_MEDIA_TRANSFERS: Optional[int] = None
+    DOWNLOAD_MAX_SOURCE_BYTES: Optional[int] = None
+    DOWNLOAD_MAX_ARCHIVE_BYTES: Optional[int] = None
+    DOWNLOAD_MAX_AGGREGATE_BYTES: Optional[int] = None
+    DOWNLOAD_ZIP_WORKERS: Optional[int] = None
+    DOWNLOAD_CONNECT_TIMEOUT_SECONDS: Optional[float] = None
+    DOWNLOAD_READ_TIMEOUT_SECONDS: Optional[float] = None
+    DOWNLOAD_POOL_TIMEOUT_SECONDS: Optional[float] = None
+    DOWNLOAD_OPERATION_TIMEOUT_SECONDS: Optional[float] = None
+    DOWNLOAD_MAX_RETRIES: Optional[int] = None
+    DOWNLOAD_RETRY_BACKOFF_SECONDS: Optional[float] = None
+    DOWNLOAD_IDLE_EXPIRY_SECONDS: Optional[float] = None
+    DOWNLOAD_RESPONSE_CHUNK_BYTES: Optional[int] = None
+
     # AI Concept Advisor (Groq)
     GROQ_API_KEY: Optional[str] = None
     GROQ_MODEL: str = "qwen/qwen3.8-27b"

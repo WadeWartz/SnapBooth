@@ -21,8 +21,8 @@ export default function LoginPage() {
 
   const onSubmit = async (values: LoginValues) => {
     try {
-      const { token, user } = await loginHost(values);
-      setAuth(token, user, values.remember);
+      const { token, refreshToken, user } = await loginHost(values);
+      setAuth(token, user, values.remember, refreshToken);
       toast.success(`Chào mừng ${user.fullName} quay lại!`);
       navigate("/dashboard"); // giả định: dashboard event của Host (Tùng)
     } catch (e) {

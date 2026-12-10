@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Canvas, FabricImage, FabricObject, IText, filters, Canvas2dFilterBackend, setFilterBackend, util } from "fabric";
-import { ArrowLeft, ArrowRight, Blend, Flower, Frame, Redo2, RotateCcw, Sparkles, Type, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Blend, CloudUpload, Flower, Frame, Redo2, RotateCcw, Sparkles, Type, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/features/auth/api";
+import { uploadPhoto, type PhotoItem } from "@/features/camera/api";
+import type { GuestSessionInfo } from "@/features/events/api";
+import type { LayoutId } from "./api";
 import AssetPicker from "./AssetPicker";
 import { geometry, layouts, type Layout } from "./layout";
 import "./editor.css";
@@ -20,7 +25,24 @@ setFilterBackend(new Canvas2dFilterBackend());
 
 type Snapshot = { objects: ReturnType<FabricObject["toObject"]>[]; frame: string; filter: keyof typeof presets };
 export type EditorDraft = { layout: Layout; photos: string[]; snapshot: Snapshot };
-export default function Editor({ layout, photos, code, draft, onBack }: { layout: Layout; photos: string[]; code: string; draft: RefObject<EditorDraft | null>; onBack: () => void }) {
+const LAYOUT_TO_API: Record<Layout, LayoutId> = { strip: "1x4", grid: "2x2", single: "polaroid" };
+export default function Editor({
+  layout,
+  photos,
+  code,
+  guestSession,
+  onPhotoSaved,
+  draft,
+  onBack,
+}: {
+  layout: Layout;
+  photos: string[];
+  code: string;
+  guestSession?: GuestSessionInfo | null;
+  onPhotoSaved?: (photo: PhotoItem) => void;
+  draft: RefObject<EditorDraft | null>;
+  onBack: () => void;
+}) {
   const mount = useRef<HTMLDivElement>(null);
   const canvas = useRef<Canvas | null>(null);
   const originals = useRef<FabricImage[]>([]);
@@ -183,21 +205,80 @@ export default function Editor({ layout, photos, code, draft, onBack }: { layout
     if (active instanceof FabricImage) setCount(n => n - 1);
     remember();
   }
-  function download() {
+  const [savingToAlbum, setSavingToAlbum] = useState(false);
+
+  function exportCanvasDataUrl(format: "png" | "jpeg" = "png"): string | null {
     const scene = canvas.current;
-    if (!scene) return;
+    if (!scene) return null;
     const viewport = scene.viewportTransform;
     try {
       scene.discardActiveObject();
       scene.requestRenderAll();
-      const link = document.createElement("a");
-      link.download = "SnapBooth-" + code + ".png";
       const size = geometry(layout);
       scene.setViewportTransform([1, 0, 0, 1, 0, 0]);
-      link.href = scene.toDataURL({ format: "png", multiplier: 2, width: size.width, height: size.height });
+      return scene.toDataURL({
+        format,
+        quality: format === "jpeg" ? 0.9 : 1,
+        multiplier: format === "jpeg" ? 1.5 : 2,
+        width: size.width,
+        height: size.height,
+      });
+    } finally {
+      scene.setViewportTransform(viewport);
+      scene.requestRenderAll();
+    }
+  }
+
+  function download() {
+    try {
+      const dataUrl = exportCanvasDataUrl("png");
+      if (!dataUrl) return;
+      const link = document.createElement("a");
+      link.download = "SnapBooth-" + code + ".png";
+      link.href = dataUrl;
       link.click();
     } catch { setError("Xuất PNG thất bại. Kiểm tra quyền truy cập ảnh rồi thử lại."); }
-    finally { scene.setViewportTransform(viewport); scene.requestRenderAll(); }
+  }
+
+  async function saveToAlbum() {
+    if (!guestSession) {
+      toast.error("Vui lòng nhập biệt danh để tham gia sự kiện trước khi lưu ảnh.");
+      return;
+    }
+    try {
+      setSavingToAlbum(true);
+      setError("");
+      const imageData = exportCanvasDataUrl("jpeg");
+      if (!imageData) return;
+      const filterMap: Record<keyof typeof presets, "original" | "warm" | "monochrome"> = {
+        "Gốc": "original",
+        Vintage: "warm",
+        "B&W": "monochrome",
+        Warm: "warm",
+        Pastel: "warm",
+      };
+      const saved = await uploadPhoto({
+        eventCode: code,
+        eventId: guestSession.eventId,
+        guestSessionId: guestSession.sessionId,
+        guestToken: guestSession.token,
+        uploaderName: guestSession.nickname,
+        imageData,
+        layoutType: LAYOUT_TO_API[layout],
+        canvasMetadata: {
+          frame_id: frameName || null,
+          filter: filterMap[preset] ?? "original",
+        },
+      });
+      onPhotoSaved?.(saved);
+      toast.success("Đã lưu ảnh vào album sự kiện!");
+    } catch (err) {
+      const msg = getErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSavingToAlbum(false);
+    }
   }
   const toolIndex = tools.indexOf(tab);
   return <div className="editor-shell"><div className="editor-intro"><div><small>CREATE YOUR MOMENT</small>
@@ -232,5 +313,12 @@ export default function Editor({ layout, photos, code, draft, onBack }: { layout
     <button disabled={busy || cursor >= history.current.length-1} onClick={() => void restore(history.current[cursor+1])}><Redo2/> Làm lại</button>
     <button disabled={busy || !ready || (!count && !frameName && preset === "Gốc" && !canvas.current?.getObjects().some(o=>o instanceof IText))} onClick={() => void restore(empty, true)}><RotateCcw/> Đặt lại</button></div>
     <small><Sparkles size={12}/> Giữ bản chỉnh sửa trong phiên studio</small>
-    <button className="primary" aria-label="Hoàn thành & xuất PNG" disabled={!ready || busy} onClick={download}>Hoàn thành &amp; Xuất ảnh <ArrowRight size={15}/></button></footer></div>;
+    <div style={{ display: "flex", gap: "0.5rem" }}>
+      {guestSession && (
+        <button type="button" disabled={!ready || busy || savingToAlbum} onClick={() => void saveToAlbum()}>
+          <CloudUpload size={15}/> {savingToAlbum ? "Đang lưu…" : "Lưu lên Album"}
+        </button>
+      )}
+      <button className="primary" aria-label="Hoàn thành & xuất PNG" disabled={!ready || busy} onClick={download}>Hoàn thành &amp; Xuất ảnh <ArrowRight size={15}/></button>
+    </div></footer></div>;
 }

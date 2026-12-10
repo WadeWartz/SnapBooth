@@ -31,6 +31,7 @@ export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/join", element: <JoinPage /> },
+  { path: "/join/:code", element: <EventPage /> },
   { path: "/e/:code", element: <EventPage /> },
   { path: "/dashboard", element: <ProtectedDashboard /> },
   { path: "*", element: <Placeholder title="Không tìm thấy trang" /> },

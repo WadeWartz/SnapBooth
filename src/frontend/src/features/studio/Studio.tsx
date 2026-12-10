@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, FlipHorizontal2, Images, Timer } from "lucide-react";
+import type { PhotoItem } from "@/features/camera/api";
+import type { GuestSessionInfo } from "@/features/events/api";
 import "./studio.css";
 import Editor, { type EditorDraft } from "./Editor";
 import { geometry, layouts, type Layout } from "./layout";
 
-export default function Studio({ code, onClose }: { code: string; onClose: () => void }) {
+export default function Studio({
+  code,
+  guestSession,
+  onPhotoSaved,
+  onClose,
+}: {
+  code: string;
+  guestSession?: GuestSessionInfo | null;
+  onPhotoSaved?: (photo: PhotoItem) => void;
+  onClose: () => void;
+}) {
   const [layout, setLayout] = useState<Layout>("strip");
   const [photos, setPhotos] = useState<string[]>([]);
   const [editing, setEditing] = useState(false);
@@ -94,7 +106,7 @@ export default function Studio({ code, onClose }: { code: string; onClose: () =>
     }, 100);
   }
 
-  if (editing) return <main className="booth editor-page"><Editor layout={layout} photos={photos} code={code} draft={draft} onBack={() => setEditing(false)} /></main>;
+  if (editing) return <main className="booth editor-page"><Editor layout={layout} photos={photos} code={code} guestSession={guestSession} onPhotoSaved={onPhotoSaved} draft={draft} onBack={() => setEditing(false)} /></main>;
   return <main className="booth">
     <header><button onClick={onClose}>← Phòng sự kiện</button><strong>SnapBooth · {code}</strong></header>
       <h1>Camera Studio</h1>

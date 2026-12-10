@@ -183,3 +183,41 @@ async def require_photo_album_actor(
             detail="Host privileges required to access this resource.",
         )
     return PhotoAlbumActor(user=user)
+
+
+async def get_optional_actor(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> PhotoAlbumActor:
+    """
+    Optionally authenticate a Guest session or Host/Admin access token.
+
+    Returns an empty ``PhotoAlbumActor()`` when no Bearer header is provided or
+    when the token is invalid/expired so frictionless guest flows (such as AI
+    Concept Advisor) degrade safely to system-only assets without leaking
+    private host assets.
+    """
+    if (
+        not credentials
+        or credentials.scheme.lower() != "bearer"
+        or not credentials.credentials
+    ):
+        return PhotoAlbumActor()
+
+    try:
+        payload = decode_jwt_token(credentials.credentials)
+    except JWTError:
+        return PhotoAlbumActor()
+
+    if payload.get("type") == "guest" or payload.get("role") == "guest":
+        try:
+            guest = await require_guest(credentials)
+            return PhotoAlbumActor(guest=guest)
+        except HTTPException:
+            return PhotoAlbumActor()
+
+    try:
+        user = await get_current_user(credentials, db)
+        return PhotoAlbumActor(user=user)
+    except HTTPException:
+        return PhotoAlbumActor()

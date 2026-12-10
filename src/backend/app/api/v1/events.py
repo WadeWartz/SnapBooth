@@ -15,14 +15,16 @@ Endpoints:
 """
 
 import uuid
-from typing import Optional
+from typing import Literal, Optional
 
-from fastapi import APIRouter, Body, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import require_host
 from app.core.responses import success_response
 from app.db.session import get_db
+from app.models.photo import Photo
 from app.models.user import User
 from app.schemas.event import (
     EventCreateRequest,
@@ -30,6 +32,7 @@ from app.schemas.event import (
     EventUpdateRequest,
     GuestJoinRequest,
 )
+from app.schemas.photo import PhotoModerationStatusUpdateRequest
 from app.services import event_service
 
 router = APIRouter(prefix="/events", tags=["Events"])
@@ -177,5 +180,90 @@ async def delete_event(
     return success_response(
         data=result,
         message="Event deleted successfully",
+        status_code=status.HTTP_200_OK,
+    )
+
+
+@router.get("/{event_id}/moderation/photos", status_code=status.HTTP_200_OK)
+async def list_event_moderation_photos(
+    event_id: uuid.UUID,
+    status_filter: Optional[Literal["pending", "approved", "rejected", "hidden"]] = Query(
+        default=None,
+        alias="status",
+    ),
+    current_user: User = Depends(require_host),
+    db: AsyncSession = Depends(get_db),
+):
+    """List non-deleted photos for an event so its owning Host or an Admin can moderate them."""
+    event = await event_service.get_event_for_host_or_admin(db, event_id, current_user)
+    stmt = select(Photo).where(
+        Photo.event_id == event.id,
+        Photo.deleted_at.is_(None),
+    )
+    if status_filter is not None:
+        stmt = stmt.where(Photo.status == status_filter)
+    stmt = stmt.order_by(Photo.created_at.desc())
+
+    rows = (await db.execute(stmt)).scalars().all()
+    items = [
+        {
+            "id": str(photo.id),
+            "event_id": str(photo.event_id),
+            "uploader_name": photo.uploader_name,
+            "image_url": photo.image_url,
+            "thumbnail_url": photo.thumbnail_url,
+            "status": photo.status,
+            "created_at": photo.created_at.isoformat(),
+        }
+        for photo in rows
+    ]
+    return success_response(
+        data=items,
+        message="Event moderation photos retrieved successfully",
+        status_code=status.HTTP_200_OK,
+    )
+
+
+@router.patch("/{event_id}/moderation/photos/{photo_id}", status_code=status.HTTP_200_OK)
+async def update_event_photo_moderation_status(
+    event_id: uuid.UUID,
+    photo_id: uuid.UUID,
+    payload: PhotoModerationStatusUpdateRequest,
+    current_user: User = Depends(require_host),
+    db: AsyncSession = Depends(get_db),
+):
+    """Allow the owning Host or an Admin to approve, reject, hide, or restore an event photo."""
+    event = await event_service.get_event_for_host_or_admin(db, event_id, current_user)
+    result = await db.execute(
+        select(Photo).where(
+            Photo.id == photo_id,
+            Photo.event_id == event.id,
+            Photo.deleted_at.is_(None),
+        )
+    )
+    photo = result.scalar_one_or_none()
+    if photo is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Photo not found in this event.",
+        )
+
+    if payload.status == "hidden":
+        if photo.status != "hidden":
+            photo.status_before_hidden = photo.status
+        photo.status = "hidden"
+    else:
+        photo.status = payload.status
+        photo.status_before_hidden = None
+
+    await db.commit()
+    await db.refresh(photo)
+
+    return success_response(
+        data={
+            "id": str(photo.id),
+            "status": photo.status,
+        },
+        message="Photo moderation status updated successfully",
         status_code=status.HTTP_200_OK,
     )

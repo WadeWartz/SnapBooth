@@ -5,7 +5,7 @@ Pydantic schemas for Photo data transfer objects (DTOs).
 import uuid
 from datetime import datetime
 from typing import Literal, Optional, List
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class CanvasMetadata(BaseModel):
@@ -65,3 +65,23 @@ class PhotoListResponse(BaseModel):
 
     photos: List[PhotoRead]
     total: int
+
+
+class PhotoReportCreateRequest(BaseModel):
+    """Payload submitted by a Guest to report an event photo."""
+
+    reason: str = Field(..., min_length=3, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def validate_reason(cls, value: str) -> str:
+        trimmed = value.strip()
+        if len(trimmed) < 3:
+            raise ValueError("reason must be at least 3 non-whitespace characters")
+        return trimmed
+
+
+class PhotoModerationStatusUpdateRequest(BaseModel):
+    """Payload submitted by an Event Host to update a photo's moderation status."""
+
+    status: Literal["pending", "approved", "rejected", "hidden"]

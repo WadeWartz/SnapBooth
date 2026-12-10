@@ -17,6 +17,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import (
@@ -28,10 +29,12 @@ from app.core.deps import (
 from app.core.responses import success_response
 from app.core.responses import error_response
 from app.db.session import get_db
+from app.models.moderation import Report
+from app.models.photo import Photo
 from app.models.user import User
 from app.schemas.auth import GuestPrincipal
 from app.schemas.download import DownloadOperationData
-from app.schemas.photo import PhotoCreateRequest
+from app.schemas.photo import PhotoCreateRequest, PhotoReportCreateRequest
 from app.services.cloudinary_service import (
     MediaCapacityError,
     MediaFetchError,
@@ -500,6 +503,58 @@ async def download_album_archive(
         status_code=response_status,
         media_type="application/zip",
         headers=headers,
+    )
+
+
+@router.post(
+    "/{photo_id}/reports",
+    status_code=status.HTTP_201_CREATED,
+    summary="Report a Photo Violation",
+)
+async def report_photo(
+    photo_id: uuid.UUID,
+    payload: PhotoReportCreateRequest,
+    db: AsyncSession = Depends(get_db),
+    guest: GuestPrincipal = Depends(require_guest),
+):
+    """Allow an authenticated Guest to report a photo within their active event."""
+    result = await db.execute(
+        select(Photo).where(Photo.id == photo_id, Photo.deleted_at.is_(None))
+    )
+    photo = result.scalar_one_or_none()
+    if photo is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Photo not found.",
+        )
+    if str(photo.event_id) != str(guest.event_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only report photos belonging to your current event.",
+        )
+
+    reporter_name = (guest.nickname or "Guest").strip()[:60] or "Guest"
+    report = Report(
+        photo_id=photo.id,
+        reporter_name=reporter_name,
+        reason=payload.reason,
+        status="pending",
+    )
+    db.add(report)
+    await db.commit()
+    await db.refresh(report)
+
+    return success_response(
+        data={
+            "id": str(report.id),
+            "photo_id": str(report.photo_id),
+            "reporter_name": report.reporter_name,
+            "reason": report.reason,
+            "status": report.status,
+            "created_at": report.created_at.isoformat(),
+        },
+        message="Photo report submitted successfully.",
+        status_code=status.HTTP_201_CREATED,
     )
 
 

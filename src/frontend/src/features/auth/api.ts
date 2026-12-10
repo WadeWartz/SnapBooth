@@ -33,6 +33,15 @@ export async function loginHost({ email, password, remember }: LoginValues): Pro
   }
 }
 
+/** POST /api/v1/auth/google — Verify a Google OAuth 2.0 ID token and issue SnapBooth JWTs. */
+export async function loginWithGoogle(idToken: string, remember = true): Promise<{ token: string; refreshToken?: string; user: AuthUser }> {
+  const { data: { data } } = await api.post<{
+    data: { access_token: string; refresh_token?: string; user: { id: string; full_name: string; email: string; role: AuthUser["role"] } };
+  }>(authPath("/google"), { id_token: idToken, remember_me: remember });
+  const u = data.user;
+  return { token: data.access_token, refreshToken: data.refresh_token, user: { id: u.id, fullName: u.full_name, email: u.email, role: u.role } };
+}
+
 /** POST /api/v1/auth/forgot-password */
 export async function requestPasswordReset({ email }: ForgotValues) {
   const { data } = await api.post<{ data?: { dev_reset_token?: string } }>(

@@ -23,6 +23,7 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual 
   const [suggestion, setSuggestion] = useState("");
   const [recommendations, setRecommendations] = useState<Asset[]>([]);
   const [conceptTags, setConceptTags] = useState<{ theme: string[]; mood: string[]; color: string[] } | null>(null);
+  const [conceptFallback, setConceptFallback] = useState(false);
   const [conceptStatus, setConceptStatus] = useState<"idle" | "loading" | "error" | "ready">("idle");
   const [conceptError, setConceptError] = useState("");
   const [theme, setTheme] = useState("");
@@ -54,20 +55,29 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual 
     setSuggestion(prompt);
     setConceptStatus("loading");
     setConceptError("");
+    setConceptFallback(false);
     setRecommendations([]);
     setConceptTags(null);
     try {
-      const themes = [...new Set(items.flatMap(asset => asset.tags?.theme ?? []))];
-      const moods = [...new Set(items.flatMap(asset => asset.tags?.mood ?? []))];
-      const normalizedPrompt = prompt.toLocaleLowerCase();
-      const theme = themes.find(tag => normalizedPrompt.includes(tag.toLocaleLowerCase()));
-      const mood = moods.find(tag => normalizedPrompt.includes(tag.toLocaleLowerCase()));
-      const { data } = await api.get("/assets/ai-recommendations", {
-        params: { ...(theme ? { theme } : {}), ...(mood ? { mood } : {}), limit: 20 },
+      const base = String(api.defaults.baseURL).replace(/\/$/, "");
+      const aiPath = base.endsWith("/v1") ? "/ai/recommend" : "/v1/ai/recommend";
+      const { data } = await api.post(aiPath, {
+        prompt,
+        asset_types: [type],
+        limit: 20,
       });
-      const result = data.data as { items: Asset[] };
-      setRecommendations(result.items.filter(asset => asset.type === type).map(resolveSeedAsset));
-      setConceptTags({ theme: theme ? [theme] : [], mood: mood ? [mood] : [], color: [] });
+      const result = data.data as {
+        items: Asset[];
+        extracted_tags?: { theme?: string[]; mood?: string[]; color?: string[] };
+        fallback_used?: boolean;
+      };
+      setRecommendations((result.items ?? []).map(resolveSeedAsset));
+      setConceptTags({
+        theme: result.extracted_tags?.theme ?? [],
+        mood: result.extracted_tags?.mood ?? [],
+        color: result.extracted_tags?.color ?? [],
+      });
+      setConceptFallback(Boolean(result.fallback_used));
       setConceptStatus("ready");
     } catch (error) {
       setConceptError(getErrorMessage(error));
@@ -86,7 +96,9 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual 
     {suggestion && <div className="space-y-2">
       {conceptStatus === "loading" && <p role="status">Đang phân tích chủ đề và tìm tài nguyên phù hợp…</p>}
       {conceptStatus === "error" && <p role="alert">AI Advisor hiện không khả dụng: {conceptError} Bạn vẫn có thể duyệt thư viện thủ công.</p>}
-      {conceptStatus === "ready" && <><p role="status">{recommendations.length ? "Gợi ý từ AI theo nội dung bạn nhập." : "Chưa tìm thấy tài nguyên phù hợp. Hãy chọn thủ công trong thư viện."}</p>
+      {conceptStatus === "ready" && <><p role="status">{recommendations.length
+        ? (conceptFallback ? "AI đang ở chế độ dự phòng — hiển thị gợi ý phù hợp phổ biến cho bạn." : "Gợi ý từ AI theo nội dung bạn nhập.")
+        : "Chưa tìm thấy tài nguyên phù hợp. Hãy chọn thủ công trong thư viện."}</p>
         {conceptTags && <p className="text-xs text-plum/70">Chủ đề: {[...conceptTags.theme, ...conceptTags.mood, ...conceptTags.color].join(" · ") || "Chưa trích xuất được thẻ"}</p>}
         <div className="asset-grid">{recommendations.map(asset => <button type="button" key={asset.id} disabled={disabled} onClick={() => onPick(asset)}>
           <img alt="" src={asset.preview_url || asset.file_url}/><strong>{asset.name}</strong></button>)}</div>

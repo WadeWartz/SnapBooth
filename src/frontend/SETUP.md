@@ -1,14 +1,20 @@
-# SnapBooth frontend
+# SnapBooth Frontend
 
-Frontend React/Vite/TypeScript của SnapBooth, theo visual direction trong wireframe: nền kem/hồng, card bo tròn, flow tạo sự kiện và tham gia bằng mã.
+Frontend React 19 / Vite 6 / TypeScript / Tailwind CSS 4 của SnapBooth, hỗ trợ đầy đủ luồng Guest Photobooth, Photo Editor (Fabric.js 6), AI Concept Advisor, Event Album, Live Wall, Host Dashboard và Admin Portal.
 
 ## Cấu trúc
 
-Các feature hiện có:
-- `features/landing`: landing page theo wireframe.
-- `features/auth`: đăng ký, đăng nhập, quên mật khẩu cho Host.
-- `features/join`: khách nhập mã sự kiện, không cần tài khoản.
-- `features/events`: trang phòng sự kiện và dashboard Host nền tảng.
+Các module chính trong `src/features/`:
+- `features/landing`: Landing page giới thiệu sản phẩm.
+- `features/auth`: Đăng ký, đăng nhập (Email/Password & Google OAuth 2.0), quên/đặt lại mật khẩu, hồ sơ cá nhân & đổi mật khẩu.
+- `features/join`: Khách quét QR hoặc nhập mã sự kiện, đặt & đổi nickname mà không cần tài khoản.
+- `features/camera`: Live camera preview, đếm ngược `3s/5s/10s`, gương lật, chụp lại, trang xuất ảnh.
+- `features/studio`: Chọn bố cục (`single`, `2x2`, `1x4`, `polaroid`), chọn khung, Fabric.js Canvas Editor (sticker, chữ, filter) và thanh **AI Concept Advisor**.
+- `features/album`: Album ảnh Masonry, Lightbox, chia sẻ liên kết/QR, tải ảnh, báo cáo vi phạm & gỡ ảnh.
+- `features/events`: Host Dashboard, tạo/cấu hình sự kiện, mã QR lời mời, tải album ZIP và bàn duyệt ảnh Host.
+- `features/assets`: Kho tài nguyên Sticker & Frame (xem, upload, gắn tag, xóa).
+- `features/wall`: Màn hình trình chiếu Live Photo Wall toàn màn hình.
+- `features/admin`: Cổng quản trị Admin (tổng quan, sự kiện đang chạy, quản lý Host, kiểm duyệt ảnh, xử lý báo cáo).
 
 ## Cài đặt và chạy
 
@@ -19,20 +25,26 @@ npm install
 npm run dev
 ```
 
-Kiểm tra production build:
+Kiểm tra TypeScript và production build:
 
 ```bash
 npm run build
 ```
 
-Routes:
-- `/` landing.
-- `/register`, `/login`, `/forgot-password` auth Host.
-- `/join` guest nhập mã.
-- `/join/:code` mở phòng sự kiện từ mã QR hoặc liên kết mời.
-- `/e/:code` phòng sự kiện.
-- `/dashboard` dashboard Host, yêu cầu đăng nhập.
-- `/dashboard/events/:eventId` cài đặt, trạng thái và lời mời của sự kiện.
+## Routes chính
+
+- `/` — Landing page.
+- `/register`, `/login`, `/forgot-password`, `/reset-password` — Xác thực Host/Admin (hỗ trợ Google OAuth 2.0).
+- `/profile` — Cập nhật hồ sơ và đổi mật khẩu (yêu cầu đăng nhập).
+- `/join`, `/join/:code` — Khách nhập mã hoặc vào từ liên kết/QR mời.
+- `/e/:code` — Phòng sự kiện (Camera Studio + Photo Editor + AI Advisor).
+- `/e/:code/album` — Album ảnh công khai của sự kiện.
+- `/e/:code/export/:photoId` — Trang xem & tải ảnh vừa xuất.
+- `/wall/:code` — Live Photo Wall trình chiếu trực tiếp.
+- `/dashboard` — Dashboard Host (yêu cầu đăng nhập).
+- `/dashboard/events/:eventId` — Cài đặt, trạng thái, QR mời, album ZIP và bàn duyệt ảnh của sự kiện.
+- `/dashboard/assets` — Kho quản lý Sticker & Frame.
+- `/admin/:section?` — Cổng quản trị Admin (`hosts`, `photos`, `reports`).
 
 QR và nút sao chép liên kết dùng cùng địa chỉ frontend đang mở. Khi thử bằng điện thoại trong cùng mạng Wi-Fi, chạy `npm run dev -- --host` và mở Dashboard bằng địa chỉ LAN của máy tính. Khi triển khai có thể đặt `VITE_PUBLIC_APP_URL` thành địa chỉ HTTPS công khai của frontend và đặt `FRONTEND_URL` ở backend cùng địa chỉ đó.
 
@@ -40,11 +52,10 @@ QR và nút sao chép liên kết dùng cùng địa chỉ frontend đang mở. 
 
 Bỏ vào `public/landing/`: `p1.jpg` … `p4.jpg` (ảnh chụp) và `c1.jpg` … `c4.jpg` (4 dịp sử dụng). Thiếu ảnh thì ô ảnh hiện nền hồng.
 
-## Kết nối backend
+## Kết nối backend & Biến môi trường
 
-Các endpoint auth hiện được gọi từ `src/features/auth/api.ts`:
-- `POST /api/auth/register`: `{ full_name, email, password }`.
-- `POST /api/auth/login`: `{ access_token, user: { id, full_name, email, role } }`.
-- `POST /api/auth/forgot-password`: `{ email }`.
+Dev server proxy `/api` đến `http://localhost:8000` (tất cả API dùng prefix `/api/v1`). Đổi target trong `vite.config.ts` nếu backend dùng cổng khác, hoặc cấu hình trong `src/frontend/.env`:
 
-Dev server proxy `/api` đến `http://localhost:8000`. Đổi target trong `vite.config.ts` nếu backend dùng cổng khác; khi deploy có thể đặt `VITE_API_URL` trong `.env`.
+- `VITE_API_URL`: Địa chỉ API backend khi deploy (mặc định `/api/v1`).
+- `VITE_PUBLIC_APP_URL`: Địa chỉ công khai dùng cho mã QR và liên kết chia sẻ.
+- `VITE_GOOGLE_CLIENT_ID`: Google OAuth 2.0 Client ID (khớp với `GOOGLE_CLIENT_ID` ở backend) để bật nút **Tiếp tục với Google** trên `/login`.

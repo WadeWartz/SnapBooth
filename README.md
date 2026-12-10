@@ -6,10 +6,10 @@ SnapBooth là nền tảng Photobooth trực tuyến và album sự kiện số 
 
 ## 🛠 Kiến Trúc Công Nghệ
 
-- **Frontend**: React 18+, Vite, TypeScript, Tailwind CSS, shadcn/ui, Zustand, Axios, TanStack React Query.
-- **Backend**: FastAPI (Python 3.10+), SQLAlchemy 2.0 (Async), PostgreSQL 16 (asyncpg), Alembic, Pydantic v2.
+- **Frontend**: React 19, Vite 6, TypeScript 5.8, Tailwind CSS 4, Fabric.js 6 (Canvas Photo Editor), Zustand 5, Axios, TanStack React Query, React Router 7.
+- **Backend**: FastAPI (Python 3.10+), SQLAlchemy 2.0 (Async), PostgreSQL 16 (`asyncpg`), Alembic, Pydantic v2, Google OAuth 2.0.
 - **Cơ sở dữ liệu & Lưu trữ**: PostgreSQL 16 qua Docker Compose; Cloudinary lưu trữ đám mây (Zero Local File Storage Policy).
-- **AI & Real-time**: Groq API (Llama 3 Single-shot extraction), Socket.io (phát sóng ảnh trực tiếp lên Live Wall).
+- **AI & Real-time**: Groq API (`POST /api/v1/ai/recommend` single-shot extraction kèm fallback tự động), Live Photo Wall đồng bộ tự động & nền tảng Socket.IO.
 
 ---
 
@@ -73,7 +73,7 @@ docker compose ps
      ```bash
      cp .env.example .env
      ```
-   *(Các tham số mặc định trong `.env.example` đã khớp với Docker PostgreSQL và frontend cổng 5173).*
+   *(Các tham số mặc định trong `.env.example` đã khớp với Docker PostgreSQL và frontend cổng 5173. Để dùng đầy đủ tính năng cloud/AI/OAuth, điền thêm `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `GROQ_API_KEY`, `GROQ_MODEL`, và `GOOGLE_CLIENT_ID` trong `src/backend/.env`.)*
 
 4. **Chạy Migration Database (Alembic):**
    Cập nhật cấu trúc bảng dữ liệu lên phiên bản mới nhất:
@@ -111,7 +111,16 @@ Mở **một cửa sổ terminal mới**, di chuyển vào thư mục frontend:
    npm install
    ```
 
-3. **Khởi chạy máy chủ Frontend Development:**
+3. **(Tùy chọn) Cấu hình biến môi trường Frontend (`src/frontend/.env`):**
+   ```env
+   # Để mặc định dùng proxy /api -> http://localhost:8000 khi dev local
+   # VITE_API_URL=http://localhost:8000/api/v1
+   # VITE_PUBLIC_APP_URL=https://your-public-domain.com
+   VITE_GOOGLE_CLIENT_ID=<your-google-oauth-client-id>
+   ```
+   *(Cần đặt cùng Google OAuth Client ID với `GOOGLE_CLIENT_ID` ở backend để kích hoạt nút Đăng nhập bằng Google.)*
+
+4. **Khởi chạy máy chủ Frontend Development:**
    ```bash
    npm run dev
    ```
@@ -123,10 +132,16 @@ Mở **một cửa sổ terminal mới**, di chuyển vào thư mục frontend:
 
 ### Các trang chính trên Web:
 - **Trang chủ (Landing Page)**: `http://localhost:5173/`
-- **Khách tham gia sự kiện (Guest Join)**: `http://localhost:5173/join` (nhập mã `DEMO2026` hoặc mã phòng bạn tạo)
-- **Đăng ký tài khoản Host**: `http://localhost:5173/register`
-- **Đăng nhập Host**: `http://localhost:5173/login`
+- **Khách tham gia sự kiện (Guest Join)**: `http://localhost:5173/join` (nhập mã `DEMO2026` hoặc quét QR `/join/:code`)
+- **Phòng chụp & Photo Editor (Guest Studio)**: `http://localhost:5173/e/:code`
+- **Album sự kiện công khai**: `http://localhost:5173/e/:code/album`
+- **Màn hình trình chiếu trực tiếp (Live Photo Wall)**: `http://localhost:5173/wall/:code`
+- **Đăng ký / Đăng nhập Host (Email hoặc Google OAuth)**: `http://localhost:5173/register`, `http://localhost:5173/login`
+- **Hồ sơ cá nhân & đổi mật khẩu**: `http://localhost:5173/profile`
 - **Bảng điều khiển quản lý sự kiện (Host Dashboard)**: `http://localhost:5173/dashboard`
+- **Chi tiết sự kiện, QR, cài đặt & bàn duyệt ảnh Host**: `http://localhost:5173/dashboard/events/:eventId`
+- **Kho Sticker & Frame (Asset Library)**: `http://localhost:5173/dashboard/assets`
+- **Cổng quản trị hệ thống (Admin Portal)**: `http://localhost:5173/admin`
 
 ### Tài khoản mẫu có sẵn (sau khi chạy `seed_data.py`):
 | Vai trò | Email đăng nhập | Mật khẩu | Mục đích |

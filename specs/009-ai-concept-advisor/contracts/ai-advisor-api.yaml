@@ -1,0 +1,318 @@
+openapi: 3.1.0
+info:
+  title: SnapBooth AI Concept Advisor API
+  version: 1.0.0
+  description: >
+    API contract cho tính năng Backend AI Concept Advisor (UC09).
+    Hỗ trợ trích xuất ngữ nghĩa một lần (Single-Shot) qua Groq, chấm điểm xếp hạng
+    tài nguyên đồ họa có loại trừ tuyệt đối 100% nhóm "Others" (BR-09.1), tinh chỉnh
+    theo thẻ không gọi lại AI (BR-09.2), và cơ chế dự phòng an toàn (Fallback).
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local Development Server
+
+paths:
+  /ai/recommend:
+    post:
+      summary: Gợi ý tài nguyên đồ họa từ mô tả ngôn ngữ tự nhiên (Single-Shot AI)
+      operationId: recommendConceptAssets
+      tags:
+        - ai-advisor
+      security:
+        - {}
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConceptRecommendRequest'
+            examples:
+              vietnameseGraduation:
+                summary: Mô tả tiếng Việt - Kỷ yếu
+                value:
+                  prompt: "Tiệc kỷ yếu tốt nghiệp đại học vui vẻ trẻ trung"
+                  asset_types: ["sticker", "frame"]
+                  limit: 20
+              englishWedding:
+                summary: Mô tả tiếng Anh - Đám cưới cổ điển
+                value:
+                  prompt: "Outdoor vintage romantic wedding"
+                  limit: 15
+      responses:
+        '200':
+          description: Gợi ý thành công (bình thường hoặc dự phòng an toàn)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConceptRecommendEnvelope'
+        '422':
+          description: Lỗi xác thực dữ liệu đầu vào (prompt rỗng, quá 300 ký tự, hoặc limit/asset_types không hợp lệ)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /ai/refine:
+    get:
+      summary: Tinh chỉnh lại danh sách gợi ý theo thẻ (Không gọi lại AI)
+      operationId: refineConceptAssetsByTags
+      tags:
+        - ai-advisor
+      security:
+        - {}
+        - BearerAuth: []
+      parameters:
+        - name: theme
+          in: query
+          required: false
+          description: Danh sách nhãn chủ đề cần lọc (có thể truyền nhiều lần, ví dụ ?theme=retro&theme=party)
+          schema:
+            type: array
+            items:
+              type: string
+        - name: mood
+          in: query
+          required: false
+          description: Danh sách nhãn cảm xúc cần lọc
+          schema:
+            type: array
+            items:
+              type: string
+        - name: color
+          in: query
+          required: false
+          description: Danh sách nhãn tông màu cần lọc
+          schema:
+            type: array
+            items:
+              type: string
+        - name: asset_types
+          in: query
+          required: false
+          description: Lọc theo loại tài nguyên (sticker, frame, filter, background)
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [sticker, frame, filter, background]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Danh sách tài nguyên đã lọc và xếp hạng trực tiếp từ CSDL (không gọi AI, loại trừ 100% "Others")
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConceptRecommendEnvelope'
+        '422':
+          description: Tham số truy vấn không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /ai/tags:
+    get:
+      summary: Lấy bộ từ vựng thẻ chuẩn và danh sách chip chủ đề nhanh
+      operationId: listAdvisorTaxonomy
+      tags:
+        - ai-advisor
+      responses:
+        '200':
+          description: Danh sách thẻ hợp lệ (`theme`, `mood`, `color`) và các chip gợi ý nhanh cho giao diện
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxonomyEnvelope'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Optional Guest JWT hoặc Host/Admin Access Token (nếu cung cấp, kết quả sẽ bao gồm thêm tài nguyên riêng hợp lệ của sự kiện/Host đó)
+
+  schemas:
+    ConceptRecommendRequest:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Mô tả tự nhiên về sự kiện hoặc phong cách mong muốn (tiếng Việt hoặc tiếng Anh)
+        asset_types:
+          type: array
+          nullable: true
+          items:
+            type: string
+            enum: [sticker, frame, filter, background]
+          description: Danh sách loại tài nguyên muốn nhận (bỏ trống để lấy tất cả)
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+
+    ExtractedConceptTags:
+      type: object
+      required: [theme, mood, color]
+      properties:
+        theme:
+          type: array
+          items:
+            type: string
+        mood:
+          type: array
+          items:
+            type: string
+        color:
+          type: array
+          items:
+            type: string
+
+    RecommendedAssetItem:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - file_url
+        - tags
+        - is_system
+        - is_active
+        - created_at
+        - match_score
+        - matched_tags
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+          enum: [sticker, frame, filter, background]
+        file_url:
+          type: string
+          format: uri
+        preview_url:
+          type: string
+          nullable: true
+        tags:
+          $ref: '#/components/schemas/ExtractedConceptTags'
+        is_system:
+          type: boolean
+        is_active:
+          type: boolean
+        created_by:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        match_score:
+          type: integer
+          minimum: 0
+        matched_tags:
+          type: array
+          items:
+            type: string
+
+    ConceptRecommendData:
+      type: object
+      required:
+        - prompt
+        - extracted_tags
+        - items
+        - total
+        - fallback_used
+      properties:
+        prompt:
+          type: string
+        extracted_tags:
+          $ref: '#/components/schemas/ExtractedConceptTags'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendedAssetItem'
+        total:
+          type: integer
+          minimum: 0
+        fallback_used:
+          type: boolean
+        fallback_reason:
+          type: string
+          nullable: true
+          enum: [ai_timeout, ai_error, ai_unconfigured, no_direct_match, null]
+
+    ConceptRecommendEnvelope:
+      type: object
+      required: [success, data, message]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/ConceptRecommendData'
+        message:
+          type: string
+
+    TaxonomyEnvelope:
+      type: object
+      required: [success, data, message]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          properties:
+            themes:
+              type: array
+              items:
+                type: string
+            moods:
+              type: array
+              items:
+                type: string
+            colors:
+              type: array
+              items:
+                type: string
+            quick_chips:
+              type: array
+              items:
+                type: object
+                properties:
+                  label:
+                    type: string
+                  prompt:
+                    type: string
+                  theme:
+                    type: string
+        message:
+          type: string
+
+    ErrorEnvelope:
+      type: object
+      required: [success, data, message]
+      properties:
+        success:
+          type: boolean
+          const: false
+        data:
+          nullable: true
+        message:
+          type: string

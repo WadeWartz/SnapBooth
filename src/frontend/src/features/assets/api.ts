@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 
 export type AssetKind = "sticker" | "frame";
+export type FrameLayoutType = "1x1" | "2x2" | "1x4";
 
 export interface GraphicAsset {
   id: string;
@@ -8,7 +9,7 @@ export interface GraphicAsset {
   type: AssetKind | "filter" | "background";
   file_url: string;
   preview_url: string | null;
-  tags: { theme: string[]; mood: string[]; color: string[] };
+  tags: { theme: string[]; mood: string[]; color: string[]; layout?: FrameLayoutType | null };
   is_system: boolean;
   is_active: boolean;
   created_by: string | null;
@@ -73,11 +74,16 @@ export async function uploadAsset(
   themes: string[],
   moods: string[] = [],
   colors: string[] = [],
+  frameLayout?: FrameLayoutType,
+  isSystem = false,
 ) {
   const form = new FormData();
   form.append("file", file);
   form.append("name", name);
   form.append("type", type);
+  if (isSystem) {
+    form.append("is_system", "true");
+  }
   const normalizedThemes = themes.length ? themes : ["Others"];
   const isOthersOnly = normalizedThemes.length === 1 && normalizedThemes[0].toLowerCase() === "others";
   form.append(
@@ -86,6 +92,7 @@ export async function uploadAsset(
       theme: isOthersOnly ? ["Others"] : normalizedThemes,
       mood: isOthersOnly ? [] : moods,
       color: isOthersOnly ? [] : colors,
+      ...(type === "frame" && frameLayout ? { layout: frameLayout } : {}),
     }),
   );
   const { data } = await api.post<{ data: GraphicAsset }>("/assets/upload", form);

@@ -257,8 +257,8 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
     <div ref={mount} className="paper-stage" aria-label="Bản xem trước ảnh" inert={busy} />
     {!ready && !error && <p role="status">Đang dựng ảnh…</p>}</section>
     <aside className="library-panel"><fieldset disabled={!ready || busy}><legend>{["Frame Library","Sticker Library","Chú thích ảnh","Bộ lọc màu","AI Concept Advisor"][toolIndex]}</legend>
-      {(tab === "Khung" || tab === "Sticker" || tab === "Gợi ý AI") && <AssetPicker key={tab} advisor={tab === "Gợi ý AI"} onManual={() => setTab("Sticker")} type={tab === "Khung" ? "frame" : "sticker"} disabled={tab !== "Khung" && count >= 20}
-        onPick={asset => void addAsset(asset.file_url, asset.name, tab === "Khung")} />}
+      {(tab === "Khung" || tab === "Sticker" || tab === "Gợi ý AI") && <AssetPicker key={tab} advisor={tab === "Gợi ý AI"} onManual={() => setTab("Sticker")} type={tab === "Khung" ? "frame" : "sticker"} preferredLayout={layoutId === "2x2" ? "2x2" : layoutId === "1x4" ? "1x4" : "1x1"} eventCode={code} disabled={tab !== "Khung" && count >= 20}
+        onPick={asset => void addAsset(asset.file_url, asset.name, tab === "Khung" || asset.type === "frame")} />}
       {tab === "Khung" && frameName && <button onClick={() => { if (frame.current) canvas.current?.remove(frame.current); frame.current = null; metadata.current.frame = ""; setFrameName(""); remember(); }}>Bỏ khung · {frameName}</button>}
       {tab === "Chữ" && <><label>Nội dung<input value={caption} maxLength={160} onChange={e => setCaption(e.target.value)} /></label>
         <label>Phông chữ<select value={font} onChange={e => setFont(e.target.value)}><option value="sans-serif">Sans serif</option><option value="serif">Serif</option><option value="monospace">Monospace</option></select></label>

@@ -53,6 +53,7 @@ def _to_response(asset: Asset) -> AssetItemResponse:
             theme=tags_data.get("theme") or ["Others"],
             mood=tags_data.get("mood") or [],
             color=tags_data.get("color") or [],
+            layout=tags_data.get("layout"),
         ),
         is_system=asset.is_system,
         is_active=asset.is_active,

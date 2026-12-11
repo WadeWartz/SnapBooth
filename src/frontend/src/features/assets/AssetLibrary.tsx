@@ -11,8 +11,15 @@ import {
   uploadAsset,
   type AssetKind,
   type AssetTaxonomy,
+  type FrameLayoutType,
   type GraphicAsset,
 } from "./api";
+
+const FRAME_LAYOUTS: { id: FrameLayoutType; label: string; hint: string }[] = [
+  { id: "1x1", label: "1×1", hint: "Ảnh đơn / Polaroid" },
+  { id: "2x2", label: "2×2", hint: "Lưới 4 ảnh (2×2)" },
+  { id: "1x4", label: "1×4", hint: "Dải dọc 4 ảnh (1×4)" },
+];
 
 const THEME_LABELS: Record<string, string> = {
   wedding: "Wedding · Đám cưới",
@@ -37,9 +44,11 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
   const [items, setItems] = useState<GraphicAsset[]>([]);
   const [uploading, setUploading] = useState(false);
   const [typeFilter, setTypeFilter] = useState<AssetKind | "all">("all");
+  const [frameLayoutFilter, setFrameLayoutFilter] = useState<FrameLayoutType | "all">("all");
   const [success, setSuccess] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [kind, setKind] = useState<AssetKind>("sticker");
+  const [frameLayout, setFrameLayout] = useState<FrameLayoutType>("1x1");
   const [name, setName] = useState("");
   const [taxonomy, setTaxonomy] = useState<AssetTaxonomy>(DEFAULT_TAXONOMY);
   const [selectedThemes, setSelectedThemes] = useState<string[]>(["Others"]);
@@ -118,7 +127,14 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
       setError(getErrorMessage(deleteError));
     }
   }
-  const visible = items.filter(a => (typeFilter === "all" || a.type === typeFilter) && [a.name, a.type, ...assetTags(a)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
+  const visible = items.filter((a) => {
+    if (typeFilter !== "all" && a.type !== typeFilter) return false;
+    if (typeFilter === "frame" && frameLayoutFilter !== "all" && a.tags.layout !== frameLayoutFilter) return false;
+    return [a.name, a.type, a.tags.layout ?? "", ...assetTags(a)]
+      .join(" ")
+      .toLowerCase()
+      .includes(filter.trim().toLowerCase());
+  });
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><Button variant={uploading ? "outline" : "default"} disabled={saving} onClick={() => {setUploading(!uploading); setSuccess(""); setError("");}}>
       {uploading ? "Về thư viện" : "Tải tài nguyên lên"}</Button>{success && <p role="status" className="font-bold text-emerald-700">{success}</p>}</div>
@@ -129,10 +145,19 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
       setSaving(true);
       setError("");
       try {
-        await uploadAsset(file, name.trim(), kind, selectedThemes, selectedMoods, selectedColors);
+        await uploadAsset(
+          file,
+          name.trim(),
+          kind,
+          selectedThemes,
+          selectedMoods,
+          selectedColors,
+          kind === "frame" ? frameLayout : undefined,
+          isAdminMode,
+        );
         setSuccess("Tải lên thành công · " + name.trim()); setUploading(false); setTypeFilter("all");
         form.reset();
-        setFile(undefined); setName(""); setSelectedThemes(["Others"]); setSelectedMoods([]); setSelectedColors([]); setFilter("");
+        setFile(undefined); setName(""); setFrameLayout("1x1"); setSelectedThemes(["Others"]); setSelectedMoods([]); setSelectedColors([]); setFilter("");
         setRetry(value => value + 1);
       } catch (uploadError) {
         setError(getErrorMessage(uploadError));
@@ -144,6 +169,31 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
         Kéo ảnh vào đây hoặc chọn tệp<input type="file" className="block" accept="image/png,image/jpeg,image/webp" onChange={e => select(e.target.files?.[0])} />{previewUrl && <img src={previewUrl} alt="Xem trước tài nguyên" className="mx-auto max-h-36 object-contain" />}{file?.name}</label>
       </div><div className="min-w-0 space-y-3"><h2 className="text-xl font-bold">Thông tin tài nguyên</h2><label className="block">Tên tài nguyên<input required className={input} value={name} onChange={e => setName(e.target.value)} /></label>
       <label className="block">Loại<select className={input} value={kind} onChange={e => setKind(e.target.value === "frame" ? "frame" : "sticker")}><option value="sticker">Sticker</option><option value="frame">Khung</option></select></label>
+      {kind === "frame" && (
+        <fieldset className="space-y-2 rounded-xl border border-brand/20 bg-blush/35 p-3">
+          <legend className="text-sm font-bold">Bố cục khung ảnh (tránh tràn / kéo giãn)</legend>
+          <p className="text-xs text-plum/70">Chọn đúng tỷ lệ khung bạn đang tải lên để hệ thống lọc khớp khi chụp ảnh.</p>
+          <div className="grid grid-cols-3 gap-2">
+            {FRAME_LAYOUTS.map((item) => {
+              const active = frameLayout === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFrameLayout(item.id)}
+                  className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                    active ? "border-brand bg-brand text-white" : "border-plum/15 bg-white text-plum hover:border-brand/50"
+                  }`}
+                >
+                  <strong className="block text-sm">{item.label}</strong>
+                  <span className={active ? "text-white/85" : "text-plum/60"}>{item.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
       <fieldset className="space-y-2">
         <legend className="text-sm font-bold">Chủ đề (đồng bộ cho AI gợi ý)</legend>
         <p className="text-xs text-plum/65">Chọn một hoặc nhiều chủ đề có sẵn. Nếu không thuộc chủ đề nào, chọn <strong>Others</strong> (AI sẽ không tự gợi ý).</p>
@@ -228,15 +278,34 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
         </details>
       )}
       {error && <p role="alert">{error}</p>}<Button disabled={saving}>{saving ? "Đang tải lên…" : "Thêm tài nguyên"}</Button>
-    </div></form>}{!uploading && <section className={card}><div className="flex flex-wrap gap-2">{(["all","frame","sticker"] as const).map(type => <Button key={type} variant={typeFilter === type ? "default" : "outline"} aria-pressed={typeFilter === type} onClick={() => setTypeFilter(type)}>{type === "all" ? "Tất cả" : type === "frame" ? "Khung" : "Sticker"}</Button>)}</div>{error && <p role="alert">{error}</p>}<input aria-label="Tìm tài nguyên" className={input} placeholder="Tìm tên hoặc chủ đề" value={filter} onChange={e => setFilter(e.target.value)} />
+    </div></form>}{!uploading && <section className={card}><div className="flex flex-wrap gap-2">{(["all","frame","sticker"] as const).map(type => <Button key={type} variant={typeFilter === type ? "default" : "outline"} aria-pressed={typeFilter === type} onClick={() => { setTypeFilter(type); if (type !== "frame") setFrameLayoutFilter("all"); }}>{type === "all" ? "Tất cả" : type === "frame" ? "Khung" : "Sticker"}</Button>)}</div>
+    {typeFilter === "frame" && (
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="font-bold text-plum/70">Lọc kích thước khung:</span>
+        {(["all", "1x1", "2x2", "1x4"] as const).map((layoutOpt) => (
+          <button
+            key={layoutOpt}
+            type="button"
+            aria-pressed={frameLayoutFilter === layoutOpt}
+            onClick={() => setFrameLayoutFilter(layoutOpt)}
+            className={`rounded-full border px-3 py-1 font-bold ${
+              frameLayoutFilter === layoutOpt ? "border-brand bg-brand text-white" : "border-plum/15 bg-white text-plum"
+            }`}
+          >
+            {layoutOpt === "all" ? "Tất cả khung" : layoutOpt.replace("x", "×")}
+          </button>
+        ))}
+      </div>
+    )}
+    {error && <p role="alert">{error}</p>}<input aria-label="Tìm tài nguyên" className={input} placeholder="Tìm tên hoặc chủ đề" value={filter} onChange={e => setFilter(e.target.value)} />
     {loading && <p role="status">Đang tải tài nguyên từ máy chủ…</p>}
     {loadError && <p role="alert">{loadError} <button type="button" onClick={() => setRetry(value => value + 1)}>Thử lại</button></p>}
     <div className="grid gap-4 sm:grid-cols-3">{visible.map(a => {
       const canDelete = isAdminMode || user.id === a.created_by;
       const ownerLabel = a.is_system ? "Hệ thống" : user.id === a.created_by ? "Của bạn" : "Host tải lên";
       return <article key={a.id} className="space-y-2">
-        <button type="button" aria-expanded={detail === a.id} className="w-full text-left" onClick={() => setDetail(detail === a.id ? "" : a.id)}><img className="h-36 w-full rounded-xl bg-blush object-contain" alt="" src={a.preview_url || a.file_url}/><div className="mt-1 flex items-center justify-between gap-2"><strong>{a.name}</strong><span className="rounded-full bg-blush px-2 py-0.5 text-[10px] font-bold text-brand">{ownerLabel}</span></div></button>
-        {detail === a.id && <><p className="text-sm">{a.type === "frame" ? "Khung" : "Sticker"} · {assetTags(a).join(", ") || "Chưa gắn chủ đề"}</p>
+        <button type="button" aria-expanded={detail === a.id} className="w-full text-left" onClick={() => setDetail(detail === a.id ? "" : a.id)}><img className="h-36 w-full rounded-xl bg-blush object-contain" alt="" src={a.preview_url || a.file_url}/><div className="mt-1 flex items-center justify-between gap-2"><strong className="truncate">{a.name}</strong><div className="flex shrink-0 items-center gap-1">{a.type === "frame" && a.tags.layout && <span className="rounded-full bg-plum/10 px-2 py-0.5 text-[10px] font-bold text-plum">{a.tags.layout.replace("x", "×")}</span>}<span className="rounded-full bg-blush px-2 py-0.5 text-[10px] font-bold text-brand">{ownerLabel}</span></div></div></button>
+        {detail === a.id && <><p className="text-sm">{a.type === "frame" ? `Khung${a.tags.layout ? ` (${a.tags.layout.replace("x", "×")})` : ""}` : "Sticker"} · {assetTags(a).join(", ") || "Chưa gắn chủ đề"}</p>
         {canDelete
           ? <ConfirmAction label="Gỡ tài nguyên" description={`Gỡ "${a.name}" khỏi thư viện?`} onConfirm={() => { void remove(a); }} />
           : <p className="text-xs text-plum/60">Chỉ người tải lên hoặc Admin mới có quyền gỡ tài nguyên này.</p>}</>}</article>;

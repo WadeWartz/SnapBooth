@@ -87,6 +87,7 @@ async def list_frames(
             "preview_url": asset.preview_url or asset.file_url,
             "tags": asset.tags or {},
             "themes": (asset.tags or {}).get("theme", []),
+            "layout": (asset.tags or {}).get("layout"),
         }
         for asset in assets
     ]

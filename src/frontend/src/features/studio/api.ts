@@ -18,8 +18,9 @@ export interface FrameOption {
   name: string;
   file_url: string;
   preview_url: string;
-  tags: Record<string, string[]>;
+  tags: Record<string, unknown>;
   themes: string[];
+  layout?: "1x1" | "2x2" | "1x4" | null;
 }
 
 interface ApiListResponse<T> {

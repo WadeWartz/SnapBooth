@@ -29,6 +29,7 @@ class AssetTags(BaseModel):
     theme: List[str] = Field(default_factory=lambda: ["Others"])
     mood: List[str] = Field(default_factory=list)
     color: List[str] = Field(default_factory=list)
+    layout: Optional[str] = Field(default=None, description="Frame layout compatibility: 1x1 | 2x2 | 1x4")
 
     @field_validator("theme", mode="before")
     @classmethod
@@ -37,6 +38,18 @@ class AssetTags(BaseModel):
         if not v:
             return ["Others"]
         return v
+
+    @field_validator("layout", mode="before")
+    @classmethod
+    def normalize_layout(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return None
+        normalized = str(v).strip().lower()
+        if normalized in {"single", "polaroid"}:
+            return "1x1"
+        if normalized in {"1x1", "2x2", "1x4"}:
+            return normalized
+        return None
 
 
 # ---------------------------------------------------------------------------

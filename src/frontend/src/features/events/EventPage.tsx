@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowRight, Camera, Heart, Images, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowRight, Camera, Heart, Images, LockKeyhole } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import axios from "axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +22,6 @@ const Studio = lazy(() => import("../studio/Studio"));
 type EventPanel =
   | "room"
   | "camera-picker"
-  | "fabric-picker"
   | "upload-picker"
   | { workflow: "camera"; selection: StudioSelection }
   | { workflow: "fabric"; selection: StudioSelection; photos?: string[]; uploadOnly?: boolean };
@@ -169,15 +168,6 @@ function EventRoom({ event }: { event: PublicEvent }) {
 
                 <button
                   type="button"
-                  onClick={() => setPanel("fabric-picker")}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-brand/30 bg-white text-sm font-bold text-brand hover:bg-brand/5 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Sparkles className="size-4" />
-                  Mở Fabric.js Photo Editor Studio <ArrowRight className="size-4" />
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => setPanel("upload-picker")}
                   className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-plum/15 bg-white text-sm font-bold text-plum hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -252,7 +242,7 @@ function EventRoom({ event }: { event: PublicEvent }) {
         </div>
       </main>
 
-      {(panel === "camera-picker" || panel === "fabric-picker" || panel === "upload-picker") && canShoot && (
+      {(panel === "camera-picker" || panel === "upload-picker") && canShoot && (
         <LayoutFramePicker
           allowedLayouts={event.allowed_layouts}
           onContinue={(selection) => setPanel({

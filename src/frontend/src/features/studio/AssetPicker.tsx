@@ -18,6 +18,32 @@ function resolveSeedAsset(asset: Asset): Asset {
   return { ...asset, file_url: url, preview_url: url };
 }
 
+function isAiEligible(asset: Asset): boolean {
+  const themes = (asset.tags?.theme ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+  return themes.length > 0 && !themes.includes("others");
+}
+
+function scoreAssetAgainstTags(
+  asset: Asset,
+  tags: { theme: string[]; mood: string[]; color: string[] },
+  preferredLayout?: "1x1" | "2x2" | "1x4",
+): number {
+  const targetThemes = new Set(tags.theme.map((t) => t.trim().toLowerCase()));
+  const targetMoods = new Set(tags.mood.map((m) => m.trim().toLowerCase()));
+  const targetColors = new Set(tags.color.map((c) => c.trim().toLowerCase()));
+  const aThemes = new Set((asset.tags?.theme ?? []).map((t) => t.trim().toLowerCase()));
+  const aMoods = new Set((asset.tags?.mood ?? []).map((m) => m.trim().toLowerCase()));
+  const aColors = new Set((asset.tags?.color ?? []).map((c) => c.trim().toLowerCase()));
+  let score = 0;
+  for (const t of targetThemes) if (aThemes.has(t)) score += 3;
+  for (const m of targetMoods) if (aMoods.has(m)) score += 2;
+  for (const c of targetColors) if (aColors.has(c)) score += 1;
+  if (score > 0 && asset.type === "frame" && preferredLayout && asset.tags?.layout === preferredLayout) {
+    score += 1;
+  }
+  return score;
+}
+
 export default function AssetPicker({ type, disabled, onPick, advisor, onManual, preferredLayout, eventCode }: {
   advisor: boolean; onManual: () => void; type: "frame" | "sticker"; disabled: boolean; onPick: (asset: Asset) => void; preferredLayout?: "1x1" | "2x2" | "1x4"; eventCode?: string;
 }) {
@@ -25,6 +51,7 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual,
   const [frameLayoutFilter, setFrameLayoutFilter] = useState<"all" | "1x1" | "2x2" | "1x4">(
     type === "frame" && preferredLayout ? preferredLayout : "all",
   );
+  const [aiTypeFilter, setAiTypeFilter] = useState<"all" | "frame" | "sticker">("all");
   const [concept, setConcept] = useState("");
   const [suggestion, setSuggestion] = useState("");
   const [recommendations, setRecommendations] = useState<Asset[]>([]);
@@ -82,27 +109,71 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual,
       if (!authToken) {
         authToken = useAuthStore.getState().token ?? null;
       }
-      const { data } = await guestApi.post(
-        "/ai/recommend",
-        {
-          prompt,
-          asset_types: ["sticker", "frame"],
-          limit: 20,
-        },
-        authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : undefined,
-      );
+      const base = String(api.defaults.baseURL).replace(/\/$/, "");
+      const assetsPath = base.endsWith("/v1") ? "/assets" : "/v1/assets";
+
+      const [{ data }, allCatalog] = await Promise.all([
+        guestApi.post(
+          "/ai/recommend",
+          {
+            prompt,
+            asset_types: ["sticker", "frame"],
+            limit: 30,
+          },
+          authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : undefined,
+        ),
+        (async () => {
+          const collected: Asset[] = [];
+          try {
+            for (const assetType of ["frame", "sticker"] as const) {
+              for (let page = 1; ; page++) {
+                const res = await api.get(assetsPath, { params: { type: assetType, page, limit: 200 } });
+                const pageItems = (res.data?.data?.items ?? []).map(resolveSeedAsset);
+                collected.push(...pageItems);
+                if (!pageItems.length || pageItems.length < 200) break;
+              }
+            }
+          } catch {
+            // Fall back to server AI items alone if catalog fetch fails
+          }
+          return collected;
+        })(),
+      ]);
+
       const result = data.data as {
         items: Asset[];
         extracted_tags?: { theme?: string[]; mood?: string[]; color?: string[] };
         fallback_used?: boolean;
       };
-      setRecommendations((result.items ?? []).map(resolveSeedAsset));
-      setConceptTags({
+      const extracted = {
         theme: result.extracted_tags?.theme ?? [],
         mood: result.extracted_tags?.mood ?? [],
         color: result.extracted_tags?.color ?? [],
-      });
-      setConceptFallback(Boolean(result.fallback_used));
+      };
+      const serverItems = (result.items ?? []).map(resolveSeedAsset);
+
+      // Combine full catalog with server AI items and rank deterministically against extracted AI tags
+      // so every Host/Admin frame & sticker visible in the manual library is equally discoverable by AI.
+      const byId = new Map<string, Asset>();
+      for (const asset of allCatalog) byId.set(asset.id, asset);
+      for (const asset of serverItems) byId.set(asset.id, asset);
+
+      const hasExtractedTags =
+        extracted.theme.length > 0 || extracted.mood.length > 0 || extracted.color.length > 0;
+      const scored = hasExtractedTags
+        ? Array.from(byId.values())
+            .filter(isAiEligible)
+            .map((asset) => ({ asset, score: scoreAssetAgainstTags(asset, extracted, preferredLayout) }))
+            .filter((entry) => entry.score > 0)
+            .sort((a, b) => b.score - a.score)
+            .map((entry) => entry.asset)
+        : [];
+
+      const finalItems = scored.length > 0 ? scored.slice(0, 30) : serverItems;
+      setRecommendations(finalItems);
+      setConceptTags(extracted);
+      setConceptFallback(scored.length === 0 && Boolean(result.fallback_used));
+      setAiTypeFilter("all");
       setConceptStatus("ready");
     } catch (error) {
       setConceptError(getErrorMessage(error));
@@ -125,7 +196,18 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual,
         ? (conceptFallback ? "AI đang ở chế độ dự phòng — hiển thị gợi ý phù hợp phổ biến cho bạn." : "Gợi ý từ AI theo nội dung bạn nhập.")
         : "Chưa tìm thấy tài nguyên phù hợp. Hãy chọn thủ công trong thư viện."}</p>
         {conceptTags && <p className="text-xs text-plum/70">Chủ đề: {[...conceptTags.theme, ...conceptTags.mood, ...conceptTags.color].join(" · ") || "Chưa trích xuất được thẻ"}</p>}
-        <div className="asset-grid">{recommendations.map(asset => <button type="button" key={asset.id} disabled={disabled && asset.type !== "frame"} onClick={() => onPick(asset)}>
+        {recommendations.length > 0 && (
+          <div className="theme-chips" aria-label="Lọc kết quả gợi ý AI">
+            {(["all", "frame", "sticker"] as const).map((opt) => (
+              <button key={opt} type="button" aria-pressed={aiTypeFilter === opt} onClick={() => setAiTypeFilter(opt)}>
+                {opt === "all" ? `Tất cả (${recommendations.length})` : opt === "frame" ? "Khung" : "Sticker"}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="asset-grid">{recommendations
+          .filter((asset) => aiTypeFilter === "all" || asset.type === aiTypeFilter)
+          .map(asset => <button type="button" key={asset.id} disabled={disabled && asset.type !== "frame"} onClick={() => onPick(asset)}>
           <img alt="" src={asset.preview_url || asset.file_url}/><strong>{asset.name}</strong><small>{asset.type === "frame" ? (asset.tags?.layout ? `Frame · ${asset.tags.layout.replace("x", "×")}` : "Frame") : "Sticker"}</small></button>)}</div>
       </>}
     </div>}<button type="button" onClick={onManual}>Quay lại chọn tay</button></section>}

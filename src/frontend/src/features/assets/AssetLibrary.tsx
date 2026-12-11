@@ -3,7 +3,29 @@ import { useAuthStore } from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
 import { Workspace, ConfirmAction, card, input } from "@/components/ui/workspace";
 import { getErrorMessage } from "@/features/auth/api";
-import { deleteAsset, listAssets, uploadAsset, type AssetKind, type GraphicAsset } from "./api";
+import {
+  DEFAULT_TAXONOMY,
+  deleteAsset,
+  fetchTagTaxonomy,
+  listAssets,
+  uploadAsset,
+  type AssetKind,
+  type AssetTaxonomy,
+  type GraphicAsset,
+} from "./api";
+
+const THEME_LABELS: Record<string, string> = {
+  wedding: "Wedding · Đám cưới",
+  graduation: "Graduation · Kỷ yếu",
+  birthday: "Birthday · Sinh nhật",
+  party: "Party · Tiệc tùng",
+  retro: "Retro · Hoài cổ",
+  tet: "Tết · Lễ hội",
+  corporate: "Corporate · Công ty",
+  romantic: "Romantic · Lãng mạn",
+  travel: "Travel · Du lịch",
+  Others: "Others · Khác",
+};
 
 function assetTags(asset: GraphicAsset) {
   return [...asset.tags.theme, ...asset.tags.mood, ...asset.tags.color];
@@ -19,7 +41,10 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
   const [previewUrl, setPreviewUrl] = useState("");
   const [kind, setKind] = useState<AssetKind>("sticker");
   const [name, setName] = useState("");
-  const [tags, setTags] = useState("");
+  const [taxonomy, setTaxonomy] = useState<AssetTaxonomy>(DEFAULT_TAXONOMY);
+  const [selectedThemes, setSelectedThemes] = useState<string[]>(["Others"]);
+  const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -40,6 +65,34 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
     });
     return () => controller.abort();
   }, [retry]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchTagTaxonomy(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setTaxonomy(result);
+    });
+    return () => controller.abort();
+  }, []);
+
+  function toggleTheme(theme: string) {
+    if (theme === "Others") {
+      setSelectedThemes(["Others"]);
+      setSelectedMoods([]);
+      setSelectedColors([]);
+      return;
+    }
+    setSelectedThemes((current) => {
+      const withoutOthers = current.filter((item) => item !== "Others");
+      const next = withoutOthers.includes(theme)
+        ? withoutOthers.filter((item) => item !== theme)
+        : [...withoutOthers, theme];
+      return next.length ? next : ["Others"];
+    });
+  }
+
+  function toggleTag(value: string, setter: React.Dispatch<React.SetStateAction<string[]>>) {
+    setter((current) => (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]));
+  }
 
   useEffect(() => {
     if (!file) { setPreviewUrl(""); return; }
@@ -76,10 +129,10 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
       setSaving(true);
       setError("");
       try {
-        await uploadAsset(file, name.trim(), kind, tags.split(",").map(tag => tag.trim()).filter(Boolean));
+        await uploadAsset(file, name.trim(), kind, selectedThemes, selectedMoods, selectedColors);
         setSuccess("Tải lên thành công · " + name.trim()); setUploading(false); setTypeFilter("all");
         form.reset();
-        setFile(undefined); setName(""); setTags(""); setFilter("");
+        setFile(undefined); setName(""); setSelectedThemes(["Others"]); setSelectedMoods([]); setSelectedColors([]); setFilter("");
         setRetry(value => value + 1);
       } catch (uploadError) {
         setError(getErrorMessage(uploadError));
@@ -91,7 +144,89 @@ export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin"
         Kéo ảnh vào đây hoặc chọn tệp<input type="file" className="block" accept="image/png,image/jpeg,image/webp" onChange={e => select(e.target.files?.[0])} />{previewUrl && <img src={previewUrl} alt="Xem trước tài nguyên" className="mx-auto max-h-36 object-contain" />}{file?.name}</label>
       </div><div className="min-w-0 space-y-3"><h2 className="text-xl font-bold">Thông tin tài nguyên</h2><label className="block">Tên tài nguyên<input required className={input} value={name} onChange={e => setName(e.target.value)} /></label>
       <label className="block">Loại<select className={input} value={kind} onChange={e => setKind(e.target.value === "frame" ? "frame" : "sticker")}><option value="sticker">Sticker</option><option value="frame">Khung</option></select></label>
-      <label className="block">Chủ đề (phân cách bằng dấu phẩy)<input className={input} value={tags} onChange={e => setTags(e.target.value)} /></label>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-bold">Chủ đề (đồng bộ cho AI gợi ý)</legend>
+        <p className="text-xs text-plum/65">Chọn một hoặc nhiều chủ đề có sẵn. Nếu không thuộc chủ đề nào, chọn <strong>Others</strong> (AI sẽ không tự gợi ý).</p>
+        <div className="flex flex-wrap gap-2">
+          {taxonomy.themes.map((theme) => {
+            const active = selectedThemes.includes(theme);
+            return (
+              <button
+                key={theme}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleTheme(theme)}
+                className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                  active ? "border-brand bg-brand text-white" : "border-plum/15 bg-white text-plum hover:border-brand/50"
+                }`}
+              >
+                {THEME_LABELS[theme] ?? theme}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={selectedThemes.includes("Others")}
+            onClick={() => toggleTheme("Others")}
+            className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+              selectedThemes.includes("Others")
+                ? "border-plum bg-plum text-white"
+                : "border-plum/20 bg-blush/50 text-plum hover:border-plum/50"
+            }`}
+          >
+            {THEME_LABELS.Others}
+          </button>
+        </div>
+      </fieldset>
+      {!selectedThemes.includes("Others") && (
+        <details className="rounded-xl border border-plum/10 bg-blush/30 p-3 text-xs">
+          <summary className="cursor-pointer font-bold text-plum">Tùy chọn nâng cao cho AI: Phong cách (Mood) &amp; Tông màu (Color)</summary>
+          <div className="mt-3 space-y-3">
+            <div>
+              <p className="mb-1.5 font-bold text-plum/80">Phong cách (Mood)</p>
+              <div className="flex flex-wrap gap-1.5">
+                {taxonomy.moods.map((mood) => {
+                  const active = selectedMoods.includes(mood);
+                  return (
+                    <button
+                      key={mood}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleTag(mood, setSelectedMoods)}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                        active ? "border-brand bg-brand text-white" : "border-plum/15 bg-white text-plum"
+                      }`}
+                    >
+                      {mood}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <p className="mb-1.5 font-bold text-plum/80">Tông màu (Color)</p>
+              <div className="flex flex-wrap gap-1.5">
+                {taxonomy.colors.map((color) => {
+                  const active = selectedColors.includes(color);
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleTag(color, setSelectedColors)}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                        active ? "border-brand bg-brand text-white" : "border-plum/15 bg-white text-plum"
+                      }`}
+                    >
+                      {color}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </details>
+      )}
       {error && <p role="alert">{error}</p>}<Button disabled={saving}>{saving ? "Đang tải lên…" : "Thêm tài nguyên"}</Button>
     </div></form>}{!uploading && <section className={card}><div className="flex flex-wrap gap-2">{(["all","frame","sticker"] as const).map(type => <Button key={type} variant={typeFilter === type ? "default" : "outline"} aria-pressed={typeFilter === type} onClick={() => setTypeFilter(type)}>{type === "all" ? "Tất cả" : type === "frame" ? "Khung" : "Sticker"}</Button>)}</div>{error && <p role="alert">{error}</p>}<input aria-label="Tìm tài nguyên" className={input} placeholder="Tìm tên hoặc chủ đề" value={filter} onChange={e => setFilter(e.target.value)} />
     {loading && <p role="status">Đang tải tài nguyên từ máy chủ…</p>}

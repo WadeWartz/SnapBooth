@@ -141,19 +141,24 @@ export default function Studio({ code, selection, initialPhotos, uploadOnly = fa
           <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-brand/30 bg-blush/40 p-6 text-center">
             <Images size={40} className="text-brand" />
             <p className="text-sm font-bold text-plum">
-              Chọn {count} ảnh từ thiết bị của bạn để vào thẳng trang chỉnh sửa (không cần bật camera).
+              {photos.length < count
+                ? `Cần chọn ${count} ảnh cho bố cục ${layouts[layout].name} (còn thiếu ${count - photos.length} ảnh). Bạn có thể chọn nhiều ảnh cùng lúc hoặc chọn từng ảnh.`
+                : `Đã chọn đủ ${count}/${count} ảnh! Bấm "Tiếp tục trang trí" hoặc chọn lại ảnh mới.`}
             </p>
             <label className="upload cursor-pointer">
-              <Images size={17} /> Chọn ảnh từ máy ({Math.min(count, photos.length)}/{count})
+              <Images size={17} /> {photos.length >= count ? "Chọn lại ảnh từ máy" : `Chọn ảnh từ máy (${photos.length}/${count})`}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple={count > 1}
                 onChange={(e) => {
-                  const files = Array.from(e.target.files ?? []).slice(0, count - photos.length);
-                  const added = files.map((file) => URL.createObjectURL(file));
+                  const selectedFiles = Array.from(e.target.files ?? []);
+                  if (!selectedFiles.length) return;
+                  const base = photos.length >= count ? [] : photos;
+                  const remainingSlots = Math.max(1, count - base.length);
+                  const added = selectedFiles.slice(0, remainingSlots).map((file) => URL.createObjectURL(file));
                   urls.current.push(...added);
-                  const next = [...photos, ...added];
+                  const next = [...base, ...added].slice(0, count);
                   setPhotos(next);
                   if (next.length >= count) setEditing(true);
                   e.target.value = "";
@@ -201,15 +206,23 @@ export default function Studio({ code, selection, initialPhotos, uploadOnly = fa
       </section><aside><h2>Bố cục ảnh</h2><div className="choices">
         {permitted.map(key => <button key={key} disabled={counting} aria-pressed={key === layout} onClick={() => setLayout(key)}>{layouts[key].name}</button>)}
       </div><h2>Ảnh đã chọn · {Math.min(count, photos.length)}/{count}</h2>
-      <p className="text-xs text-plum/65" role="status">Khung: {selection.frame?.name ?? "Không dùng khung"} · Còn {Math.max(0, 3 - retakeCount)} lượt chụp lại</p>
+      <p className="text-xs text-plum/65" role="status">
+        Khung: {selection.frame?.name ?? "Không dùng khung"}{!uploadOnly ? ` · Còn ${Math.max(0, 3 - retakeCount)} lượt chụp lại` : ""}
+      </p>
       <div className="strip-preview" style={{ gridTemplateColumns: "repeat(" + layouts[layout].cols + ", 1fr)" }}>
         {geometry(layout).slots.map((_, i) => photos[i] ? <div key={i} className="grid gap-1">
           <button type="button" disabled={counting} aria-label={"Xóa ảnh " + (i + 1)} onClick={() => setPhotos(photos.filter((__, j) => j !== i))}>
             <img src={photos[i]} alt={"Ảnh " + (i + 1)} />
           </button>
-          <button type="button" disabled={counting || retakeCount >= 3} onClick={() => retakePhoto(i)} className="!px-1 !py-1 text-[10px]">
-            Chụp lại ảnh {i + 1}
-          </button>
+          {uploadOnly ? (
+            <button type="button" onClick={() => setPhotos(photos.filter((__, j) => j !== i))} className="!px-1 !py-1 text-[10px]">
+              Xóa ảnh {i + 1}
+            </button>
+          ) : (
+            <button type="button" disabled={counting || retakeCount >= 3} onClick={() => retakePhoto(i)} className="!px-1 !py-1 text-[10px]">
+              Chụp lại ảnh {i + 1}
+            </button>
+          )}
         </div> : <span key={i}>{i + 1}</span>)}
       </div><button className="primary" disabled={!complete} onClick={() => setEditing(true)}>Tiếp tục trang trí →</button></aside></div>
   </main>;

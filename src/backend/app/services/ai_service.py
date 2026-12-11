@@ -29,6 +29,7 @@ from app.core.config import settings
 from app.core.deps import PhotoAlbumActor
 from app.models.asset import Asset
 from app.models.event import Event
+from app.models.user import User
 from app.schemas.ai import (
     AssetType,
     ConceptRecommendRequest,
@@ -482,15 +483,21 @@ async def fetch_eligible_assets(
 
     query = select(Asset).where(Asset.is_active.is_(True))
 
+    admin_ids = select(User.id).where(User.role == "admin")
+    shared_filter = or_(
+        Asset.is_system.is_(True),
+        Asset.created_by.in_(admin_ids),
+    )
+
     if scoped_host_id is not None:
         query = query.where(
             or_(
-                Asset.is_system.is_(True),
+                shared_filter,
                 Asset.created_by == scoped_host_id,
             )
         )
     else:
-        query = query.where(Asset.is_system.is_(True))
+        query = query.where(shared_filter)
 
     if asset_types:
         query = query.where(Asset.type.in_(list(asset_types)))

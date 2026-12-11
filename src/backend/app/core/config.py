@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -85,9 +86,26 @@ class Settings(BaseSettings):
         if not v:
             return "postgresql+asyncpg://snapbooth_user:snapbooth_secret@localhost:5432/snapbooth_dev"
         if v.startswith("postgres://"):
-            return v.replace("postgres://", "postgresql+asyncpg://", 1)
-        if v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
-            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+            v = v.replace("postgres://", "postgresql+asyncpg://", 1)
+        elif v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
+            v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        if v.startswith("postgresql+asyncpg://") and "?" in v:
+            parts = urlsplit(v)
+            params = []
+            has_ssl = False
+            for key, val in parse_qsl(parts.query, keep_blank_values=True):
+                lower = key.lower()
+                if lower == "channel_binding":
+                    continue
+                if lower == "sslmode":
+                    if not has_ssl:
+                        params.append(("ssl", val))
+                        has_ssl = True
+                    continue
+                if lower == "ssl":
+                    has_ssl = True
+                params.append((key, val))
+            v = urlunsplit(parts._replace(query=urlencode(params)))
         return v
 
     model_config = SettingsConfigDict(

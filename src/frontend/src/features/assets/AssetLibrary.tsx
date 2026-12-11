@@ -9,8 +9,9 @@ function assetTags(asset: GraphicAsset) {
   return [...asset.tags.theme, ...asset.tags.mood, ...asset.tags.color];
 }
 
-export default function AssetLibrary() {
+export function AssetLibraryContent({ mode = "host" }: { mode?: "host" | "admin" }) {
   const user = useAuthStore(s => s.user)!;
+  const isAdminMode = mode === "admin" && user.role === "admin";
   const [items, setItems] = useState<GraphicAsset[]>([]);
   const [uploading, setUploading] = useState(false);
   const [typeFilter, setTypeFilter] = useState<AssetKind | "all">("all");
@@ -65,7 +66,7 @@ export default function AssetLibrary() {
     }
   }
   const visible = items.filter(a => (typeFilter === "all" || a.type === typeFilter) && [a.name, a.type, ...assetTags(a)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
-  return <Workspace title={uploading ? "Tải tài nguyên lên" : "Kho sticker và khung"}>
+  return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><Button variant={uploading ? "outline" : "default"} disabled={saving} onClick={() => {setUploading(!uploading); setSuccess(""); setError("");}}>
       {uploading ? "Về thư viện" : "Tải tài nguyên lên"}</Button>{success && <p role="status" className="font-bold text-emerald-700">{success}</p>}</div>
     {uploading && <form className={card + " grid items-start gap-5 md:grid-cols-2"} onSubmit={async e => {
@@ -95,9 +96,19 @@ export default function AssetLibrary() {
     </div></form>}{!uploading && <section className={card}><div className="flex flex-wrap gap-2">{(["all","frame","sticker"] as const).map(type => <Button key={type} variant={typeFilter === type ? "default" : "outline"} aria-pressed={typeFilter === type} onClick={() => setTypeFilter(type)}>{type === "all" ? "Tất cả" : type === "frame" ? "Khung" : "Sticker"}</Button>)}</div>{error && <p role="alert">{error}</p>}<input aria-label="Tìm tài nguyên" className={input} placeholder="Tìm tên hoặc chủ đề" value={filter} onChange={e => setFilter(e.target.value)} />
     {loading && <p role="status">Đang tải tài nguyên từ máy chủ…</p>}
     {loadError && <p role="alert">{loadError} <button type="button" onClick={() => setRetry(value => value + 1)}>Thử lại</button></p>}
-    <div className="grid gap-4 sm:grid-cols-3">{visible.map(a => <article key={a.id} className="space-y-2">
-      <button type="button" aria-expanded={detail === a.id} className="w-full text-left" onClick={() => setDetail(detail === a.id ? "" : a.id)}><img className="h-36 w-full rounded-xl bg-blush object-contain" alt="" src={a.preview_url || a.file_url}/><strong>{a.name}</strong></button>
-      {detail === a.id && <><p>{a.type === "frame" ? "Khung" : "Sticker"} · {assetTags(a).join(", ") || "Chưa gắn chủ đề"}</p>
-      {(user.role === "admin" || user.id === a.created_by) && <ConfirmAction label="Gỡ tài nguyên" description="Gỡ tài nguyên khỏi thư viện?" onConfirm={() => { void remove(a); }} />}</>}</article>)}</div>
-    {!loading && !loadError && !visible.length && <p>Không tìm thấy tài nguyên.</p>}</section>}</Workspace>;
+    <div className="grid gap-4 sm:grid-cols-3">{visible.map(a => {
+      const canDelete = isAdminMode || user.id === a.created_by;
+      const ownerLabel = a.is_system ? "Hệ thống" : user.id === a.created_by ? "Của bạn" : "Host tải lên";
+      return <article key={a.id} className="space-y-2">
+        <button type="button" aria-expanded={detail === a.id} className="w-full text-left" onClick={() => setDetail(detail === a.id ? "" : a.id)}><img className="h-36 w-full rounded-xl bg-blush object-contain" alt="" src={a.preview_url || a.file_url}/><div className="mt-1 flex items-center justify-between gap-2"><strong>{a.name}</strong><span className="rounded-full bg-blush px-2 py-0.5 text-[10px] font-bold text-brand">{ownerLabel}</span></div></button>
+        {detail === a.id && <><p className="text-sm">{a.type === "frame" ? "Khung" : "Sticker"} · {assetTags(a).join(", ") || "Chưa gắn chủ đề"}</p>
+        {canDelete
+          ? <ConfirmAction label="Gỡ tài nguyên" description={`Gỡ "${a.name}" khỏi thư viện?`} onConfirm={() => { void remove(a); }} />
+          : <p className="text-xs text-plum/60">Chỉ người tải lên hoặc Admin mới có quyền gỡ tài nguyên này.</p>}</>}</article>;
+    })}</div>
+    {!loading && !loadError && !visible.length && <p>Không tìm thấy tài nguyên.</p>}</section>}</div>;
+}
+
+export default function AssetLibrary() {
+  return <Workspace title="Kho sticker và khung"><AssetLibraryContent mode="host" /></Workspace>;
 }

@@ -55,6 +55,11 @@ function Header() {
           {isAuthenticated ? (
             <>
               <span className="hidden text-xs font-bold text-plum/80 sm:inline">{user?.fullName}</span>
+              {user?.role === "admin" && (
+                <Link to="/admin" className={`${btnOutline} !py-2 text-xs`}>
+                  <ShieldCheck className="size-3.5" /> Quản trị Admin
+                </Link>
+              )}
               <Link to="/dashboard" className={`${btnPrimary} !py-2 text-xs`}>Quản lý sự kiện <ArrowUpRight className="size-3.5" /></Link>
               <button
                 type="button"
@@ -84,8 +89,8 @@ function JoinForm() {
   const navigate = useNavigate();
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const c = code.trim().toUpperCase();
-    if (c) navigate(`/join/${encodeURIComponent(c)}`);
+    const c = code.replace(/\s+/g, "").toUpperCase();
+    if (c) navigate(`/e/${encodeURIComponent(c)}`);
   };
   return (
     <form id="join" onSubmit={submit} className={`${card} mt-8 flex max-w-md items-center gap-3 p-2 pl-4 focus-within:ring-2 focus-within:ring-brand`}>

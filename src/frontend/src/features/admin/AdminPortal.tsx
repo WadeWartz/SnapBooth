@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Workspace, card, input, navLink } from "@/components/ui/workspace";
 import { getErrorMessage } from "@/features/auth/api";
+import { AssetLibraryContent } from "@/features/assets/AssetLibrary";
 import type { PhotoStatus } from "@/features/album/moderationApi";
 import {
   deleteAdminEvent,
@@ -130,13 +131,12 @@ export default function AdminPortal() {
   });
 
   const selectedReport = reports.data?.find(item => item.id === selectedReportId) ?? reports.data?.[0];
-  const links = [["", "Tổng quan"], ["hosts", "Host"], ["events", "Sự kiện"], ["photos", "Kiểm duyệt"], ["reports", "Báo cáo"]];
+  const links = [["", "Tổng quan"], ["hosts", "Host"], ["events", "Sự kiện"], ["photos", "Kiểm duyệt"], ["reports", "Báo cáo"], ["assets", "Kho tài nguyên"]];
   return <Workspace title="Quản trị SnapBooth">
     <div className="admin-console"><nav aria-label="Điều hướng quản trị" className="flex flex-wrap gap-2">
       {links.map(([path, label]) => <NavLink end key={path}
         className={navLink + " aria-[current=page]:bg-blush"}
         to={path ? `/admin/${path}` : "/admin"}>{label}</NavLink>)}
-      <Link className={navLink} to="/dashboard/assets">Kho tài nguyên</Link>
     </nav><div className="min-w-0">
 
     {section === "hosts" ? <section className="mt-5 space-y-4">
@@ -284,6 +284,8 @@ export default function AdminPortal() {
               <Button disabled={reportMutation.isPending} onClick={() => reportMutation.mutate({ id: selectedReport.id, status: "reviewed" })}>Ẩn ảnh và xử lý</Button>
               <Button variant="outline" disabled={reportMutation.isPending} onClick={() => reportMutation.mutate({ id: selectedReport.id, status: "dismissed" })}>Bỏ qua</Button>
             </div>}</aside></div> : <p className={card}>Không có báo cáo trong mục này.</p>}
+    </section> : section === "assets" ? <section className="mt-5 space-y-4">
+      <AssetLibraryContent mode="admin" />
     </section> : section ? <p className="mt-5 rounded-2xl bg-white p-5">Không tìm thấy mục quản trị.</p>
       : <section className="mt-5 space-y-5">
         {overview.isError ? <LoadError message="Không tải được số liệu quản trị." onRetry={() => void overview.refetch()} />

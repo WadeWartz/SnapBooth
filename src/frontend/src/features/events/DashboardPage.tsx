@@ -59,6 +59,11 @@ export default function DashboardPage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Logo />
           <div className="flex items-center gap-4">
+            {user?.role === "admin" && (
+              <Link to="/admin" className={buttonVariants({ variant: "outline" }) + " !h-9 !px-3 text-xs"}>
+                Quản trị Admin
+              </Link>
+            )}
             <details className="relative"><summary className="cursor-pointer list-none text-right text-xs font-bold"><span className="sm:hidden">Tài khoản</span><span className="hidden text-right sm:block"><span className="block text-xs font-extrabold">{user?.fullName ?? "Chủ sự kiện"}</span><span className="block text-[11px] text-plum/50">{user?.email}</span></span></summary><div className="absolute right-0 z-20 mt-2 w-48 rounded-xl bg-white p-3 shadow-lg">        <nav aria-label="Quản lý tài khoản" className="grid gap-2">
           <Link className={buttonVariants({variant:"outline"})} to="/profile">Hồ sơ</Link>
           <Link className={buttonVariants({variant:"outline"})} to="/dashboard/assets">Sticker và khung</Link>

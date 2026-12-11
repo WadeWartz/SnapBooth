@@ -38,6 +38,7 @@ from app.schemas.auth import (
     TokenPairResponse,
 )
 from app.schemas.user import UserRead
+from app.services import email_service
 
 CREATIVE_PREFIXES = ["Guest", "HappySnapper", "PartyStar", "FlashFriend", "SmileMaker"]
 
@@ -360,6 +361,12 @@ async def initiate_password_reset(
     )
     db.add(reset_entry)
     await db.flush()
+
+    await email_service.send_password_reset_email(
+        to_email=user.email,
+        full_name=user.full_name,
+        raw_token=raw_token,
+    )
 
     return raw_token
 

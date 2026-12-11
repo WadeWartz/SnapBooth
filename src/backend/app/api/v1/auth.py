@@ -85,7 +85,11 @@ async def forgot_password(
     """Initiate a single-use password reset token without leaking account existence."""
     raw_token = await auth_service.initiate_password_reset(db, payload)
     data = {}
-    if settings.APP_ENV != "production" and raw_token is not None:
+    is_production = (
+        settings.APP_ENV.lower() == "production"
+        or settings.ENVIRONMENT.lower() == "production"
+    )
+    if not is_production and raw_token is not None:
         data["dev_reset_token"] = raw_token
 
     return success_response(

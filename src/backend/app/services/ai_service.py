@@ -478,26 +478,9 @@ async def fetch_eligible_assets(
     actor: Optional[PhotoAlbumActor] = None,
     asset_types: Optional[Sequence[AssetType]] = None,
 ) -> List[Asset]:
-    """Query active, ownership-scoped assets and apply the strict BR-09.1 filter."""
-    scoped_host_id = await resolve_scoped_host_id(db, actor)
-
+    """Query all active shared assets (matching manual library visibility) and apply the strict BR-09.1 filter."""
+    _ = actor
     query = select(Asset).where(Asset.is_active.is_(True))
-
-    admin_ids = select(User.id).where(User.role == "admin")
-    shared_filter = or_(
-        Asset.is_system.is_(True),
-        Asset.created_by.in_(admin_ids),
-    )
-
-    if scoped_host_id is not None:
-        query = query.where(
-            or_(
-                shared_filter,
-                Asset.created_by == scoped_host_id,
-            )
-        )
-    else:
-        query = query.where(shared_filter)
 
     if asset_types:
         query = query.where(Asset.type.in_(list(asset_types)))

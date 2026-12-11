@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { guestApi } from "@/features/join/api";
 import { getErrorMessage } from "@/features/auth/api";
 import { useAuthStore } from "@/stores/authStore";
 import { useGuestStore } from "@/stores/guestStore";
@@ -70,18 +71,19 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual,
     setRecommendations([]);
     setConceptTags(null);
     try {
-      const base = String(api.defaults.baseURL).replace(/\/$/, "");
-      const aiPath = base.endsWith("/v1") ? "/ai/recommend" : "/v1/ai/recommend";
-      let authToken = useAuthStore.getState().token;
-      if (!authToken && eventCode) {
+      let authToken: string | null = null;
+      if (eventCode) {
         const normalized = eventCode.trim().toUpperCase();
         const matched = Object.values(useGuestStore.getState().sessions).find(
           (s) => s.expiresAt > Date.now() && s.eventCode?.toUpperCase() === normalized,
         );
         authToken = matched?.token ?? null;
       }
-      const { data } = await api.post(
-        aiPath,
+      if (!authToken) {
+        authToken = useAuthStore.getState().token ?? null;
+      }
+      const { data } = await guestApi.post(
+        "/ai/recommend",
         {
           prompt,
           asset_types: ["sticker", "frame"],

@@ -5,11 +5,28 @@ import sys
 from email.message import EmailMessage
 from urllib.parse import quote
 
+import httpx
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 _PLACEHOLDER_USERS = {"", "your_gmail@gmail.com", "your_email@gmail.com"}
+BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _sender_identity() -> tuple[str, str]:
+    from_email = (settings.SMTP_FROM_EMAIL or settings.SMTP_USER or "").strip()
+    from_name = (settings.SMTP_FROM_NAME or "SnapBooth").strip()
+    return from_name, from_email
+
+
+def _brevo_is_configured() -> bool:
+    if "pytest" in sys.modules:
+        return False
+    api_key = (settings.BREVO_API_KEY or "").strip()
+    _, from_email = _sender_identity()
+    return bool(api_key and from_email and from_email.lower() not in _PLACEHOLDER_USERS)
 
 
 def _smtp_is_configured() -> bool:
@@ -22,6 +39,38 @@ def _smtp_is_configured() -> bool:
     return True
 
 
+async def _send_via_brevo(
+    to_email: str,
+    to_name: str,
+    subject: str,
+    plain_body: str,
+    html_body: str,
+) -> None:
+    from_name, from_email = _sender_identity()
+    api_key = (settings.BREVO_API_KEY or "").strip()
+    payload = {
+        "sender": {"name": from_name, "email": from_email},
+        "to": [{"email": to_email, "name": to_name}],
+        "subject": subject,
+        "htmlContent": html_body,
+        "textContent": plain_body,
+    }
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        response = await client.post(
+            BREVO_SEND_URL,
+            headers={
+                "api-key": api_key,
+                "accept": "application/json",
+                "content-type": "application/json",
+            },
+            json=payload,
+        )
+    if response.status_code >= 400:
+        raise RuntimeError(
+            f"Brevo API error {response.status_code}: {response.text[:300]}"
+        )
+
+
 def _send_email_sync(
     to_email: str,
     subject: str,
@@ -30,8 +79,7 @@ def _send_email_sync(
 ) -> None:
     smtp_user = (settings.SMTP_USER or "").strip()
     smtp_password = (settings.SMTP_PASSWORD or "").replace(" ", "").strip()
-    from_email = (settings.SMTP_FROM_EMAIL or smtp_user).strip()
-    from_name = (settings.SMTP_FROM_NAME or "SnapBooth").strip()
+    from_name, from_email = _sender_identity()
 
     msg = EmailMessage()
     msg["Subject"] = subject
@@ -58,13 +106,15 @@ async def send_password_reset_email(
     full_name: str,
     raw_token: str,
 ) -> bool:
-    """Send a password reset email via configured SMTP server.
+    """Send a password reset email via Brevo HTTP API (preferred) or SMTP fallback.
 
     Returns True if the email was dispatched, False if skipped or failed.
     Never raises to callers so forgot-password stays enumeration-safe.
     """
-    if not _smtp_is_configured():
-        logger.info("SMTP not configured; skipping password reset email for %s", to_email)
+    use_brevo = _brevo_is_configured()
+    use_smtp = _smtp_is_configured()
+    if not use_brevo and not use_smtp:
+        logger.info("Email delivery not configured; skipping password reset email for %s", to_email)
         return False
 
     base_url = settings.FRONTEND_URL.rstrip("/")
@@ -110,8 +160,12 @@ async def send_password_reset_email(
 """
 
     try:
-        await asyncio.to_thread(_send_email_sync, to_email, subject, plain_body, html_body)
-        logger.info("Sent password reset email to %s", to_email)
+        if use_brevo:
+            await _send_via_brevo(to_email, display_name, subject, plain_body, html_body)
+            logger.info("Sent password reset email to %s via Brevo API", to_email)
+        else:
+            await asyncio.to_thread(_send_email_sync, to_email, subject, plain_body, html_body)
+            logger.info("Sent password reset email to %s via SMTP", to_email)
         return True
     except Exception:
         logger.exception("Failed to send password reset email to %s", to_email)

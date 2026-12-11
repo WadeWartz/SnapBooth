@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.event import Event
@@ -61,6 +61,17 @@ async def list_photos(
             Photo.status == status_filter,
         )
     )
+    if status_filter == "hidden":
+        # Host-hidden photos stay private to the Host's event unless reported by a user or hidden by an Admin.
+        has_report = exists(select(1).where(Report.photo_id == Photo.id))
+        hidden_by_admin = exists(
+            select(1).where(
+                AuditLog.target_type == "photo",
+                AuditLog.target_id == Photo.id,
+                AuditLog.action == "photo.hide",
+            )
+        )
+        query = query.where(or_(has_report, hidden_by_admin))
     total = int(
         await db.scalar(
             select(func.count()).select_from(query.order_by(None).subquery())

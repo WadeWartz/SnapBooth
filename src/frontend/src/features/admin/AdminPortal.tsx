@@ -7,6 +7,8 @@ import { Workspace, card, input, navLink } from "@/components/ui/workspace";
 import { getErrorMessage } from "@/features/auth/api";
 import type { PhotoStatus } from "@/features/album/moderationApi";
 import {
+  deleteAdminEvent,
+  getAdminEvents,
   getAdminOverview,
   getAdminPhotos,
   getAdminReports,
@@ -34,6 +36,10 @@ export default function AdminPortal() {
   const [reportStatus, setReportStatus] = useState<"pending" | "reviewed" | "dismissed">("pending");
   const [suspendTarget, setSuspendTarget] = useState<{ id: string; name: string }>();
   const [reason, setReason] = useState("");
+  const [eventQuery, setEventQuery] = useState("");
+  const [eventStatusFilter, setEventStatusFilter] = useState<"all" | "draft" | "active" | "locked" | "archived">("all");
+  const [deleteEventTarget, setDeleteEventTarget] = useState<{ id: string; title: string; code: string }>();
+  const [deleteEventReason, setDeleteEventReason] = useState("");
 
   const overview = useQuery({
     queryKey: ["admin-overview"],
@@ -63,6 +69,11 @@ export default function AdminPortal() {
     queryKey: ["admin-reports", reportStatus],
     queryFn: () => getAdminReports(reportStatus),
     enabled: section === "reports",
+  });
+  const adminEvents = useQuery({
+    queryKey: ["admin-events", eventQuery, eventStatusFilter],
+    queryFn: () => getAdminEvents(eventQuery, eventStatusFilter),
+    enabled: section === "events",
   });
 
   const hostMutation = useMutation({
@@ -103,9 +114,23 @@ export default function AdminPortal() {
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
+  const deleteEventMutation = useMutation({
+    mutationFn: ({ id, reason: delReason }: { id: string; reason?: string }) => deleteAdminEvent(id, delReason),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["admin-events"] }),
+        client.invalidateQueries({ queryKey: ["admin-live-events"] }),
+        client.invalidateQueries({ queryKey: ["admin-overview"] }),
+      ]);
+      setDeleteEventTarget(undefined);
+      setDeleteEventReason("");
+      toast.success("Đã xóa sự kiện vi phạm.");
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
 
   const selectedReport = reports.data?.find(item => item.id === selectedReportId) ?? reports.data?.[0];
-  const links = [["", "Tổng quan"], ["hosts", "Host"], ["photos", "Kiểm duyệt"], ["reports", "Báo cáo"]];
+  const links = [["", "Tổng quan"], ["hosts", "Host"], ["events", "Sự kiện"], ["photos", "Kiểm duyệt"], ["reports", "Báo cáo"]];
   return <Workspace title="Quản trị SnapBooth">
     <div className="admin-console"><nav aria-label="Điều hướng quản trị" className="flex flex-wrap gap-2">
       {links.map(([path, label]) => <NavLink end key={path}
@@ -162,6 +187,59 @@ export default function AdminPortal() {
             </tr>)}</tbody>
           </table>
         </div> : <p className={card}>Không tìm thấy tài khoản Host.</p>}
+    </section> : section === "events" ? <section className="mt-5 space-y-4">
+      <div className={card}><h2 className="text-xl font-extrabold">Quản lý sự kiện của Host</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]">
+          <input aria-label="Tìm sự kiện" placeholder="Tìm tên sự kiện, mã phòng hoặc Host" className={input} value={eventQuery} onChange={(event) => setEventQuery(event.target.value)} />
+          <select aria-label="Trạng thái sự kiện" className={input} value={eventStatusFilter}
+            onChange={(event) => setEventStatusFilter(event.target.value as typeof eventStatusFilter)}>
+            <option value="all">Tất cả</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="draft">Bản nháp</option>
+            <option value="locked">Đã khóa</option>
+            <option value="archived">Đã lưu trữ</option>
+          </select>
+        </div>
+      </div>
+      {deleteEventTarget && <form className={card} onSubmit={(event) => {
+        event.preventDefault();
+        deleteEventMutation.mutate({ id: deleteEventTarget.id, reason: deleteEventReason });
+      }}>
+        <h3 className="font-bold text-red-700">Xóa sự kiện “{deleteEventTarget.title}” ({deleteEventTarget.code})</h3>
+        <p className="mt-1 text-sm text-plum/70">Sự kiện sẽ bị xóa mềm và ngừng truy cập ngay lập tức.</p>
+        <label className="mt-3 block text-sm">Lý do xóa (vi phạm chính sách)
+          <textarea maxLength={500} placeholder="Ví dụ: Nội dung vi phạm chính sách cộng đồng" className={input} value={deleteEventReason} onChange={(event) => setDeleteEventReason(event.target.value)} />
+        </label>
+        <div className="mt-3 flex gap-2">
+          <Button disabled={deleteEventMutation.isPending}>{deleteEventMutation.isPending ? "Đang xóa…" : "Xác nhận xóa sự kiện"}</Button>
+          <Button type="button" variant="outline" onClick={() => { setDeleteEventTarget(undefined); setDeleteEventReason(""); }}>Hủy</Button>
+        </div>
+      </form>}
+      {adminEvents.isError ? <LoadError message="Không tải được danh sách sự kiện." onRetry={() => void adminEvents.refetch()} />
+        : adminEvents.isPending ? <p role="status">Đang tải sự kiện…</p>
+        : adminEvents.data?.length ? <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+          <table className="w-full min-w-[52rem] text-left text-sm">
+            <caption className="sr-only">Danh sách sự kiện của Host</caption>
+            <thead><tr className="border-b border-black/10 text-xs text-plum/60">
+              <th scope="col" className="px-4 py-3">Sự kiện</th>
+              <th scope="col" className="px-4 py-3">Host</th>
+              <th scope="col" className="px-4 py-3">Trạng thái</th>
+              <th scope="col" className="px-4 py-3">Ảnh / Khách</th>
+              <th scope="col" className="px-4 py-3">Ngày tạo</th>
+              <th scope="col" className="px-4 py-3 text-right">Thao tác</th>
+            </tr></thead>
+            <tbody>{adminEvents.data.map((ev) => <tr key={ev.id} className="border-b border-black/5 last:border-0">
+              <td className="px-4 py-3"><strong>{ev.title}</strong><span className="ml-2 font-mono text-xs text-plum/60">{ev.event_code}</span></td>
+              <td className="px-4 py-3"><div>{ev.host_full_name}</div><div className="text-xs text-plum/60">{ev.host_email}</div></td>
+              <td className="px-4 py-3">{ev.status}</td>
+              <td className="px-4 py-3">{ev.photo_count} ảnh · {ev.guest_count} khách</td>
+              <td className="px-4 py-3">{new Date(ev.created_at).toLocaleDateString("vi-VN")}</td>
+              <td className="px-4 py-3 text-right">
+                <Button variant="outline" disabled={deleteEventMutation.isPending} onClick={() => { setDeleteEventTarget({ id: ev.id, title: ev.title, code: ev.event_code }); setDeleteEventReason(""); }}>Xóa sự kiện</Button>
+              </td>
+            </tr>)}</tbody>
+          </table>
+        </div> : <p className={card}>Không tìm thấy sự kiện nào.</p>}
     </section> : section === "photos" ? <section className="mt-5 space-y-4">
       <div role="tablist" aria-label="Lọc trạng thái ảnh" className="flex flex-wrap gap-2">
         {photoTabs.map(({ id, label }) => <button key={id} role="tab" aria-selected={photoStatus === id}

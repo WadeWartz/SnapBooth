@@ -13,7 +13,7 @@ import { Logo } from "@/components/Logo";
 import { Photo } from "@/components/Photo";
 import CameraCapture from "@/features/camera/CameraCapture";
 import EventAlbum from "@/features/album/EventAlbum";
-import { fetchEventPhotos, type PhotoItem } from "@/features/camera/api";
+import { fetchEventPhotos, uploadPhoto, type PhotoItem } from "@/features/camera/api";
 import LayoutFramePicker, { type StudioSelection } from "@/features/studio/LayoutFramePicker";
 
 const placeholderImages = ["/landing/p1.jpg", "/landing/p2.jpg", "/landing/p3.jpg"];
@@ -23,8 +23,9 @@ type EventPanel =
   | "room"
   | "camera-picker"
   | "fabric-picker"
+  | "upload-picker"
   | { workflow: "camera"; selection: StudioSelection }
-  | { workflow: "fabric"; selection: StudioSelection; photos?: string[] };
+  | { workflow: "fabric"; selection: StudioSelection; photos?: string[]; uploadOnly?: boolean };
 
 export default function EventPage() {
   const code = (useParams().code ?? "").trim().toUpperCase();
@@ -79,9 +80,29 @@ function EventRoom({ event }: { event: PublicEvent }) {
   if (typeof panel === "object" && panel.workflow === "fabric" && canShoot) {
     return (
       <Suspense fallback={<p className="p-8">Đang mở studio…</p>}>
-        <Studio code={code} selection={panel.selection} initialPhotos={panel.photos} uploaderName={session.localNickname ?? session.nickname}
-          allowedLayouts={event.allowed_layouts} countdown={event.countdown_sec}
-          onClose={() => setPanel("room")} />
+        <Studio
+          code={code}
+          selection={panel.selection}
+          initialPhotos={panel.photos}
+          uploadOnly={panel.uploadOnly}
+          uploaderName={session.localNickname ?? session.nickname}
+          allowedLayouts={event.allowed_layouts}
+          countdown={event.countdown_sec}
+          onSaveToAlbum={async (submission) => {
+            const saved = await uploadPhoto({
+              guestToken: session.token,
+              imageData: submission.imageData,
+              layoutType: submission.layout,
+              canvasMetadata: {
+                frame_id: panel.selection.frame?.id ?? null,
+                filter: "original",
+              },
+            });
+            handlePhotoSaved(saved);
+            return saved.status === "pending" ? "pending" : "approved";
+          }}
+          onClose={() => setPanel("room")}
+        />
       </Suspense>
     );
   }
@@ -154,6 +175,15 @@ function EventRoom({ event }: { event: PublicEvent }) {
                   <Sparkles className="size-4" />
                   Mở Fabric.js Photo Editor Studio <ArrowRight className="size-4" />
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPanel("upload-picker")}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-plum/15 bg-white text-sm font-bold text-plum hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Images className="size-4 text-brand" />
+                  Tải ảnh từ máy lên để chỉnh sửa <ArrowRight className="size-4" />
+                </button>
               </div>)}
 
               <div className="mt-4 flex flex-wrap justify-center gap-4 border-t border-black/10 pt-4 text-sm font-bold text-brand">
@@ -222,12 +252,13 @@ function EventRoom({ event }: { event: PublicEvent }) {
         </div>
       </main>
 
-      {(panel === "camera-picker" || panel === "fabric-picker") && canShoot && (
+      {(panel === "camera-picker" || panel === "fabric-picker" || panel === "upload-picker") && canShoot && (
         <LayoutFramePicker
           allowedLayouts={event.allowed_layouts}
           onContinue={(selection) => setPanel({
-            workflow: panel === "fabric-picker" ? "fabric" : "camera",
+            workflow: panel === "camera-picker" ? "camera" : "fabric",
             selection,
+            ...(panel === "upload-picker" ? { uploadOnly: true } : {}),
           })}
           onClose={() => setPanel("room")}
         />

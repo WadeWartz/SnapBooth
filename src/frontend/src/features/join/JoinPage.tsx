@@ -5,7 +5,12 @@ import { ArrowRight, Camera, QrCode, ShieldCheck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Logo } from "@/components/Logo";
 
-const codeSchema = z.object({ code: z.string().trim().regex(/^[a-z0-9]+$/i, "Mã sự kiện chỉ gồm chữ và số.") });
+const codeSchema = z.object({
+  code: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, "").toUpperCase())
+    .pipe(z.string().min(1, "Vui lòng nhập mã sự kiện.").regex(/^[A-Z0-9]+$/, "Mã sự kiện chỉ gồm chữ và số.")),
+});
 
 export default function JoinPage() {
   const { register, handleSubmit, formState: { errors } } = useForm<z.infer<typeof codeSchema>>({
@@ -13,7 +18,7 @@ export default function JoinPage() {
   });
   const navigate = useNavigate();
 
-  const submit = handleSubmit(({ code }) => navigate(`/join/${encodeURIComponent(code.toUpperCase())}`));
+  const submit = handleSubmit(({ code }) => navigate(`/e/${encodeURIComponent(code.toUpperCase())}`));
 
   return (
     <div className="min-h-screen bg-blush">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { saveAs } from "file-saver";
 import { Check, Copy, Download, Share2, X } from "lucide-react";
+import { downloadImageBlob } from "@/lib/download";
 import type { PhotoItem } from "./api";
 
 type ExportFormat = "png" | "jpeg";
@@ -37,8 +37,14 @@ export default function PhotoExportScreen({ imageData, photo, code, onClose }: {
             setNotice("Không thể xuất ảnh. Hãy thử lại.");
             return;
           }
-          saveAs(blob, `SnapBooth-${code}-${photo.id}.${format === "jpeg" ? "jpg" : "png"}`);
-          setNotice(`Đã tải ảnh ${format.toUpperCase()}.`);
+          const filename = `SnapBooth-${code}-${photo.id}.${format === "jpeg" ? "jpg" : "png"}`;
+          void downloadImageBlob(blob, filename).then((outcome) => {
+            if (outcome === "opened") {
+              setNotice("Trên iOS, hãy nhấn giữ vào ảnh vừa mở và chọn 'Lưu vào Ảnh'.");
+            } else if (outcome !== "cancelled") {
+              setNotice(`Đã tải ảnh ${format.toUpperCase()}.`);
+            }
+          });
         }, format === "jpeg" ? "image/jpeg" : "image/png", 0.94);
       } catch {
         setNotice("Trình duyệt không cho phép xuất ảnh này. Hãy mở ảnh gốc và tải xuống.");

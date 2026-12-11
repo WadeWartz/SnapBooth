@@ -45,3 +45,13 @@ export async function changeStatus(id: string, status: EventStatus) {
   const { data } = await api.patch<{ data: DashboardEvent }>(`${eventsPath}/${id}/status`, { status });
   return data.data;
 }
+
+export async function regenerateEventQr(id: string) {
+  const { data } = await api.post<{ data: DashboardEvent }>(`${eventsPath}/${id}/qr`);
+  return data.data;
+}
+
+export async function deleteEvent(id: string) {
+  const { data } = await api.delete<{ data: { id: string; deleted: boolean } }>(`${eventsPath}/${id}`);
+  return data.data;
+}

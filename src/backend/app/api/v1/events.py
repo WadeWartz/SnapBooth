@@ -113,9 +113,9 @@ async def get_event(
     db: AsyncSession = Depends(get_db),
 ):
     """Retrieve full details of a specific event for its owning Host or an Admin."""
-    event = await event_service.get_event_for_host_or_admin(db, event_id, current_user)
+    result = await event_service.get_event_read_for_host_or_admin(db, event_id, current_user)
     return success_response(
-        data=event_service.to_event_read(event),
+        data=result,
         message="Event retrieved successfully",
         status_code=status.HTTP_200_OK,
     )

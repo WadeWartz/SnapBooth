@@ -1,12 +1,22 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useRef, useState } from "react";
-import { saveAs } from "file-saver";
 import { ConfirmAction } from "@/components/ui/workspace";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { downloadImageBlob } from "@/lib/download";
 
-export default function EventInvitation({ code, qrUrl }: { code: string; qrUrl?: string }) {
+export default function EventInvitation({
+  code,
+  qrUrl,
+  onRegenerateQr,
+  regenerating = false,
+}: {
+  code: string;
+  qrUrl?: string;
+  onRegenerateQr?: () => Promise<void> | void;
+  regenerating?: boolean;
+}) {
   const svg = useRef<SVGSVGElement>(null);
   const qrDialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState("");
@@ -17,13 +27,43 @@ export default function EventInvitation({ code, qrUrl }: { code: string; qrUrl?:
   const codeInput = useRef<HTMLInputElement>(null);
   const linkInput = useRef<HTMLInputElement>(null);
 
-  function downloadQr() {
+  async function downloadQr() {
     if (!svg.current) return;
     const copy = svg.current.cloneNode(true) as SVGSVGElement;
     copy.removeAttribute("style");
     copy.removeAttribute("class");
     copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    saveAs(new Blob([copy.outerHTML], { type: "image/svg+xml;charset=utf-8" }), "SnapBooth-" + code + ".svg");
+    const svgBlob = new Blob([copy.outerHTML], { type: "image/svg+xml;charset=utf-8" });
+    const svgUrl = URL.createObjectURL(svgBlob);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("QR render failed"));
+        image.src = svgUrl;
+      });
+      const size = 512;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("No 2D context");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, 0, 0, size, size);
+      const pngBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!pngBlob) throw new Error("PNG export failed");
+      const res = await downloadImageBlob(pngBlob, `SnapBooth-QR-${code}.png`);
+      if (res === "opened") {
+        toast.info("Trên iOS, hãy nhấn giữ vào ảnh QR vừa mở và chọn 'Lưu vào Ảnh'.");
+      } else if (res !== "cancelled") {
+        toast.success("Đã tải mã QR dạng PNG.");
+      }
+    } catch {
+      toast.error("Không thể xuất mã QR PNG. Hãy thử lại.");
+    } finally {
+      URL.revokeObjectURL(svgUrl);
+    }
   }
 
   async function copy(input: HTMLInputElement | null) {
@@ -58,9 +98,19 @@ export default function EventInvitation({ code, qrUrl }: { code: string; qrUrl?:
         <p className="mt-2 text-xs">Để quét từ điện thoại, hãy mở Dashboard bằng địa chỉ mạng LAN hoặc tên miền của ứng dụng.</p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="outline" onClick={downloadQr}>Tải QR</Button>
+        <Button variant="outline" onClick={() => void downloadQr()}>Tải QR (PNG)</Button>
         <Button variant="outline" onClick={() => qrDialog.current?.showModal()}>Xem QR lớn</Button>
-        <ConfirmAction label="Tạo lại QR" description="Yêu cầu tạo lại mã QR cho lời mời này?" onConfirm={() => setNote("Tạo lại mã QR đang chờ kết nối máy chủ.")} />
+        {onRegenerateQr && (
+          <ConfirmAction
+            label={regenerating ? "Đang tạo lại QR…" : "Tạo lại QR"}
+            description="Tạo lại ảnh mã QR mới cho lời mời này?"
+            onConfirm={async () => {
+              setNote("");
+              await onRegenerateQr();
+              setFailed("");
+            }}
+          />
+        )}
         <Button variant="outline" onClick={() => void copy(codeInput.current)}>Sao chép mã</Button>
         <Button variant="outline" onClick={() => void copy(linkInput.current)}>Sao chép liên kết</Button>
       </div>
@@ -83,7 +133,7 @@ export default function EventInvitation({ code, qrUrl }: { code: string; qrUrl?:
         : <QRCodeSVG value={link} size={256} marginSize={4} title={`Mã QR tham gia sự kiện ${code}`} className="mx-auto my-5 rounded-xl bg-white" />}
       <p className="break-all text-center text-sm text-plum/70">{link}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        <Button variant="outline" onClick={downloadQr}>Tải QR</Button>
+        <Button variant="outline" onClick={() => void downloadQr()}>Tải QR (PNG)</Button>
         <Button onClick={() => void copy(linkInput.current)}>Sao chép liên kết</Button>
       </div>
     </dialog>

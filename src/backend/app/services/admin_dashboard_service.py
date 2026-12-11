@@ -1,19 +1,23 @@
 """SQL-backed Admin overview and Live Event monitor queries."""
 
-from sqlalchemy import func, select
+import uuid
+from typing import Optional
+
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.event import Event
-from app.models.moderation import Report
+from app.models.moderation import AuditLog, Report
 from app.models.photo import Photo
 from app.models.user import User
 from app.schemas.admin import (
+    AdminEventItem,
     AdminLiveEventItem,
     AdminOverview,
     AdminPage,
     AdminReportItem,
 )
-from app.services import admin_moderation_service
+from app.services import admin_moderation_service, event_service
 
 
 async def get_overview(db: AsyncSession) -> AdminOverview:
@@ -121,3 +125,92 @@ async def list_report_queue(
         size=size,
         status_filter=status_filter,
     )
+
+
+async def list_all_events(
+    db: AsyncSession,
+    *,
+    page: int,
+    size: int,
+    status_filter: Optional[str] = None,
+    search: Optional[str] = None,
+) -> AdminPage[AdminEventItem]:
+    query = (
+        select(Event, User.id, User.full_name, User.email)
+        .join(User, User.id == Event.host_id)
+        .where(Event.deleted_at.is_(None))
+    )
+    if status_filter and status_filter != "all":
+        query = query.where(Event.status == status_filter)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        query = query.where(
+            or_(
+                Event.title.ilike(pattern),
+                Event.event_code.ilike(pattern),
+                User.full_name.ilike(pattern),
+                User.email.ilike(pattern),
+            )
+        )
+
+    total = int(
+        await db.scalar(
+            select(func.count()).select_from(query.order_by(None).subquery())
+        )
+        or 0
+    )
+    rows = (
+        await db.execute(
+            query.order_by(Event.created_at.desc(), Event.id.desc())
+            .offset((page - 1) * size)
+            .limit(size)
+        )
+    ).all()
+
+    event_ids = [event.id for event, _, _, _ in rows]
+    guest_counts, photo_counts = await event_service.get_event_counts(db, event_ids)
+
+    items = [
+        AdminEventItem(
+            id=event.id,
+            title=event.title,
+            event_code=event.event_code,
+            status=event.status,  # type: ignore[arg-type]
+            host_id=host_id,
+            host_full_name=host_full_name,
+            host_email=host_email,
+            photo_count=photo_counts.get(event.id, 0),
+            guest_count=guest_counts.get(event.id, 0),
+            created_at=event.created_at,
+        )
+        for event, host_id, host_full_name, host_email in rows
+    ]
+    return AdminPage[AdminEventItem](
+        items=items,
+        total=total,
+        page=page,
+        size=size,
+    )
+
+
+async def delete_event_as_admin(
+    db: AsyncSession,
+    *,
+    event_id: uuid.UUID,
+    admin: User,
+    reason: Optional[str] = None,
+    ip_address: Optional[str] = None,
+) -> dict:
+    result = await event_service.soft_delete_event(db, event_id, admin)
+    db.add(
+        AuditLog(
+            actor_id=admin.id,
+            action="event.delete",
+            target_type="event",
+            target_id=event_id,
+            ip_address=ip_address,
+            details={"reason": reason.strip()} if reason and reason.strip() else {},
+        )
+    )
+    await db.flush()
+    return result

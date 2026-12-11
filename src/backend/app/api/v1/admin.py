@@ -235,3 +235,50 @@ async def list_live_events(
         message="Live Events retrieved successfully",
         status_code=status.HTTP_200_OK,
     )
+
+
+@router.get("/events", status_code=status.HTTP_200_OK)
+async def list_all_events(
+    status_filter: Literal["all", "draft", "active", "locked", "archived"] = Query(
+        default="all",
+        alias="status",
+    ),
+    search: Optional[str] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=20, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await admin_dashboard_service.list_all_events(
+        db,
+        page=page,
+        size=size,
+        status_filter=status_filter,
+        search=search,
+    )
+    return success_response(
+        data=result,
+        message="Events retrieved successfully",
+        status_code=status.HTTP_200_OK,
+    )
+
+
+@router.delete("/events/{event_id}", status_code=status.HTTP_200_OK)
+async def delete_event(
+    event_id: uuid.UUID,
+    request: Request,
+    reason: Optional[str] = Query(default=None, max_length=500),
+    admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await admin_dashboard_service.delete_event_as_admin(
+        db,
+        event_id=event_id,
+        admin=admin,
+        reason=reason,
+        ip_address=request.client.host if request.client else None,
+    )
+    return success_response(
+        data=result,
+        message="Event deleted successfully",
+        status_code=status.HTTP_200_OK,
+    )

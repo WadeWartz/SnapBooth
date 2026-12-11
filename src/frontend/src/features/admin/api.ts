@@ -243,3 +243,35 @@ export async function setReportStatus(reportId: string, status: "reviewed" | "di
   );
   return data.data;
 }
+
+export interface AdminEventRecord {
+  id: string;
+  title: string;
+  event_code: string;
+  status: "draft" | "active" | "locked" | "archived";
+  host_id: string;
+  host_full_name: string;
+  host_email: string;
+  photo_count: number;
+  guest_count: number;
+  created_at: string;
+}
+
+export async function getAdminEvents(
+  query: string,
+  status: "all" | "draft" | "active" | "locked" | "archived",
+): Promise<AdminEventRecord[]> {
+  const params: Record<string, string | number> = { status, page: 1, size: 50 };
+  if (query.trim()) params.search = query.trim();
+  const { data } = await api.get<{ data: AdminPage<AdminEventRecord> }>("/admin/events", { params });
+  return data.data.items;
+}
+
+export async function deleteAdminEvent(eventId: string, reason?: string) {
+  const params = reason?.trim() ? { reason: reason.trim() } : undefined;
+  const { data } = await api.delete<{ data: { id: string; deleted: boolean } }>(
+    `/admin/events/${eventId}`,
+    { params },
+  );
+  return data.data;
+}

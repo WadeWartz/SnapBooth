@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { downloadImageDataUrl } from "@/lib/download";
 import type { LayoutId } from "./api";
 
 export interface AlbumSubmission {
@@ -19,6 +20,7 @@ interface Props {
 export default function AlbumSaveDialog({ photo, onSave, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<"ready" | "saving" | "approved" | "pending" | "error">("ready");
+  const [downloadNote, setDownloadNote] = useState("");
   const completed = status === "approved" || status === "pending";
   useEffect(() => {
     const element = dialog.current!;
@@ -49,10 +51,26 @@ export default function AlbumSaveDialog({ photo, onSave, onClose }: Props) {
       {status === "approved" && "Đã lưu ảnh vào album sự kiện."}
       {status === "pending" && "Đã gửi ảnh. Ảnh sẽ xuất hiện trong album sau khi được duyệt."}
       {status === "error" && "Gửi ảnh thất bại. Thiết kế vẫn còn, bạn có thể thử lại."}
+      {downloadNote && <span className="mt-1 block text-xs text-plum/75">{downloadNote}</span>}
     </p>
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" autoFocus disabled={status === "saving"} onClick={onClose}>Về chỉnh sửa</button>
-      <a className="px-2 text-sm font-bold underline" href={photo.imageData} download={`SnapBooth-${photo.eventCode}.png`}>Tải PNG</a>
+      <button
+        type="button"
+        className="px-2 text-sm font-bold underline"
+        onClick={async () => {
+          setDownloadNote("");
+          try {
+            const res = await downloadImageDataUrl(photo.imageData, `SnapBooth-${photo.eventCode}.png`);
+            if (res === "opened") setDownloadNote("Trên iOS, nhấn giữ vào ảnh vừa mở và chọn 'Lưu vào Ảnh'.");
+            else if (res === "downloaded" || res === "shared") setDownloadNote("Đã lưu ảnh PNG.");
+          } catch {
+            setDownloadNote("Không thể tải ảnh. Hãy thử lại.");
+          }
+        }}
+      >
+        Tải PNG
+      </button>
       {!completed && <button type="button" className="primary" disabled={!onSave || status === "saving"} onClick={submit}>
         {!onSave ? "Chờ kết nối API" : status === "error" ? "Thử gửi lại" : "Gửi vào album"}
       </button>}

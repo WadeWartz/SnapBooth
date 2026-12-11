@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Canvas, FabricImage, FabricObject, IText, filters, Canvas2dFilterBackend, setFilterBackend, util } from "fabric";
-import { ArrowLeft, ArrowRight, Blend, Flower, Frame, Redo2, RotateCcw, Sparkles, Type, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Blend, Flower, Frame, Redo2, RotateCcw, Sparkles, Trash2, Type, Undo2 } from "lucide-react";
+import { downloadImageDataUrl } from "@/lib/download";
 import AssetPicker from "./AssetPicker";
 import AlbumSaveDialog, { type SaveToAlbum } from "./AlbumSaveDialog";
 import type { FrameOption, LayoutId } from "./api";
@@ -117,8 +118,24 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     scene.on("selection:created", () => setSelected(true));
+    scene.on("selection:updated", () => setSelected(true));
     scene.on("selection:cleared", () => setSelected(false));
     scene.on("object:modified", remember);
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const active = scene.getActiveObject();
+      if (!active || (active instanceof IText && active.isEditing)) return;
+      event.preventDefault();
+      scene.discardActiveObject();
+      scene.remove(active);
+      if (active instanceof FabricImage) setCount(n => Math.max(0, n - 1));
+      setSelected(false);
+      setError("");
+      remember();
+    }
+    window.addEventListener("keydown", onKeyDown);
     const controller = new AbortController();
     Promise.all(slots.map(async (slot, index) => {
       const image = await FabricImage.fromURL(photos[index], { crossOrigin: "anonymous", signal: controller.signal });
@@ -143,6 +160,7 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
       }
     }).catch(() => { if (!controller.signal.aborted) setError("Không đọc được ảnh. Quay lại studio để chọn ảnh khác."); });
     return () => {
+      window.removeEventListener("keydown", onKeyDown);
       controller.abort();
       observer.disconnect();
       canvas.current = null;
@@ -198,10 +216,12 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
     if (!scene || !active) return;
     scene.discardActiveObject();
     scene.remove(active);
-    if (active instanceof FabricImage) setCount(n => n - 1);
+    if (active instanceof FabricImage) setCount(n => Math.max(0, n - 1));
+    setSelected(false);
+    setError("");
     remember();
   }
-  function exportPhoto(destination: "album" | "download") {
+  async function exportPhoto(destination: "album" | "download") {
     const scene = canvas.current;
     if (!scene) return;
     const viewport = scene.viewportTransform;
@@ -214,10 +234,10 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
       setError("");
       if (destination === "album") setAlbumPreview(imageData);
       else {
-        const link = document.createElement("a");
-        link.download = "SnapBooth-" + code + ".png";
-        link.href = imageData;
-        link.click();
+        const result = await downloadImageDataUrl(imageData, "SnapBooth-" + code + ".png");
+        if (result === "opened") {
+          setError("Trên iOS, hãy nhấn giữ vào ảnh vừa mở và chọn 'Lưu vào Ảnh'.");
+        }
       }
     } catch { setError("Xuất PNG thất bại. Kiểm tra quyền truy cập ảnh rồi thử lại."); }
     finally { scene.setViewportTransform(viewport); scene.requestRenderAll(); }
@@ -227,11 +247,13 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
     <h1>Trang trí dải ảnh của bạn</h1><p>Thêm khung, sticker và những dòng chữ để lưu giữ khoảnh khắc thật đặc biệt.</p></div>
     <span className="event-pill"><i/> Sự kiện {code}</span></div>
     <div className="editor-grid"><nav className="edit-tools" aria-label="Công cụ chỉnh sửa"><h2>Công cụ chỉnh sửa</h2>
-    {tools.map((tool,i) => { const Icon = icons[i]; return <button key={tool} aria-label={tool} aria-pressed={tab === tool} onClick={() => setTab(tool)}><Icon size={19}/>{labels[i]}</button>; })}
+    {tools.map((tool,i) => { const Icon = icons[i]; return <button key={tool} aria-label={tool} aria-pressed={tab === tool} onClick={() => { setTab(tool); setError(""); }}><Icon size={19}/>{labels[i]}</button>; })}
     <div className="edit-hint"><strong>Gợi ý nhỏ ✨</strong><p>{hints[toolIndex]}</p></div>
     <button className="back-tool" onClick={onBack}><ArrowLeft size={14}/> Camera Studio</button></nav>
-    <section className="preview-panel"><div className="preview-bar"><h2>Canvas Preview <span>· {layouts[layout].name}</span></h2><select aria-label="Thu phóng canvas" value={zoom} onChange={e => { zoomValue.current = Number(e.target.value); setZoom(zoomValue.current); resizeCanvas.current(); }}>
-    {[50,75,100,125,150].map(n => <option key={n} value={n}>{n}%</option>)}</select></div>
+    <section className="preview-panel"><div className="preview-bar"><h2>Canvas Preview <span>· {layouts[layout].name}</span></h2><div className="flex items-center gap-2">
+    {selected && <button type="button" disabled={busy} onClick={removeSelected} className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white hover:bg-red-700"><Trash2 size={14}/> Xóa sticker</button>}
+    <select aria-label="Thu phóng canvas" value={zoom} onChange={e => { zoomValue.current = Number(e.target.value); setZoom(zoomValue.current); resizeCanvas.current(); }}>
+    {[50,75,100,125,150].map(n => <option key={n} value={n}>{n}%</option>)}</select></div></div>
     <div ref={mount} className="paper-stage" aria-label="Bản xem trước ảnh" inert={busy} />
     {!ready && !error && <p role="status">Đang dựng ảnh…</p>}</section>
     <aside className="library-panel"><fieldset disabled={!ready || busy}><legend>{["Frame Library","Sticker Library","Chú thích ảnh","Bộ lọc màu","AI Concept Advisor"][toolIndex]}</legend>
@@ -242,6 +264,7 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
         <label>Phông chữ<select value={font} onChange={e => setFont(e.target.value)}><option value="sans-serif">Sans serif</option><option value="serif">Serif</option><option value="monospace">Monospace</option></select></label>
         <label>Màu chữ<input type="color" value={color} onChange={e => setColor(e.target.value)} /></label><button disabled={!caption.trim()} onClick={addText}>Thêm chữ</button></>}
       {tab === "Bộ lọc" && <div className="choices">{(Object.keys(presets) as (keyof typeof presets)[]).map(key => <button key={key} aria-pressed={preset === key} onClick={() => {
+        setError("");
         applyFilter(key);
         canvas.current?.requestRenderAll();
         remember();
@@ -255,8 +278,8 @@ export default function Editor({ layout, layoutId, photos, code, uploaderName, i
     <button disabled={busy || cursor >= history.current.length-1} onClick={() => void restore(history.current[cursor+1])}><Redo2/> Làm lại</button>
     <button disabled={busy || !ready || (!count && !frameName && preset === "Gốc" && !canvas.current?.getObjects().some(o=>o instanceof IText))} onClick={() => void restore(empty, true)}><RotateCcw/> Đặt lại</button></div>
     <small><Sparkles size={12}/> Giữ bản chỉnh sửa trong phiên studio</small>
-    <button disabled={!ready || busy} onClick={() => exportPhoto("download")}>Xuất PNG</button>
-    <button className="primary" disabled={!ready || busy} onClick={() => exportPhoto("album")}>Lưu vào album <ArrowRight size={15}/></button></footer>
+    <button disabled={!ready || busy} onClick={() => void exportPhoto("download")}>Xuất PNG</button>
+    <button className="primary" disabled={!ready || busy} onClick={() => void exportPhoto("album")}>Lưu vào album <ArrowRight size={15}/></button></footer>
     {albumPreview && <AlbumSaveDialog photo={{ imageData: albumPreview, layout: layoutId, eventCode: code, uploaderName }}
       onSave={onSaveToAlbum} onClose={() => setAlbumPreview("")} />}
     </div>;

@@ -11,6 +11,7 @@ interface StudioProps {
   code: string;
   selection: StudioSelection;
   initialPhotos?: string[];
+  uploadOnly?: boolean;
   uploaderName: string;
   onSaveToAlbum?: SaveToAlbum;
   allowedLayouts: string[];
@@ -21,7 +22,7 @@ const layoutIds: Record<Layout, LayoutId> = { strip: "1x4", grid: "2x2", single:
 const layoutById: Record<LayoutId, Layout> = { "1x4": "strip", "2x2": "grid", single: "single", polaroid: "polaroid" };
 type CountdownSeconds = 3 | 5 | 10;
 
-export default function Studio({ code, selection, initialPhotos, uploaderName, onSaveToAlbum, allowedLayouts, countdown, onClose }: StudioProps) {
+export default function Studio({ code, selection, initialPhotos, uploadOnly = false, uploaderName, onSaveToAlbum, allowedLayouts, countdown, onClose }: StudioProps) {
   const permitted = (Object.keys(layouts) as Layout[]).filter((key) => allowedLayouts.includes(layoutIds[key]));
   const [selected, setLayout] = useState<Layout>(layoutById[selection.layout.id]);
   const layout = permitted.includes(selected) ? selected : permitted[0];
@@ -48,7 +49,7 @@ export default function Studio({ code, selection, initialPhotos, uploaderName, o
   useEffect(() => () => window.clearInterval(timer.current), []);
 
   useEffect(() => {
-    if (editing || !cameraOpen) return;
+    if (editing || uploadOnly || !cameraOpen) return;
     let closed = false;
     let stream: MediaStream | undefined;
     setReady(false);
@@ -134,14 +135,38 @@ export default function Studio({ code, selection, initialPhotos, uploaderName, o
     uploaderName={uploaderName} initialFrame={selection.frame} onSaveToAlbum={onSaveToAlbum} draft={draft} onBack={() => setEditing(false)} /></main>;
   return <main className="booth">
     <header><button onClick={onClose}>← Phòng sự kiện</button><strong>SnapBooth · {code}</strong></header>
-      <h1>Camera Studio</h1>
+      <h1>{uploadOnly ? "Tải ảnh lên để chỉnh sửa" : "Camera Studio"}</h1>
       <div className="studio-grid"><section className="worktop">
-        {cameraOpen ? <div className="camera-preview"><video ref={video} autoPlay playsInline muted onLoadedData={() => setReady(true)} className={mirrored ? "viewfinder mirrored" : "viewfinder"} />
+        {uploadOnly ? (
+          <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-brand/30 bg-blush/40 p-6 text-center">
+            <Images size={40} className="text-brand" />
+            <p className="text-sm font-bold text-plum">
+              Chọn {count} ảnh từ thiết bị của bạn để vào thẳng trang chỉnh sửa (không cần bật camera).
+            </p>
+            <label className="upload cursor-pointer">
+              <Images size={17} /> Chọn ảnh từ máy ({Math.min(count, photos.length)}/{count})
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple={count > 1}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []).slice(0, count - photos.length);
+                  const added = files.map((file) => URL.createObjectURL(file));
+                  urls.current.push(...added);
+                  const next = [...photos, ...added];
+                  setPhotos(next);
+                  if (next.length >= count) setEditing(true);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+        ) : cameraOpen ? <div className="camera-preview"><video ref={video} autoPlay playsInline muted onLoadedData={() => setReady(true)} className={mirrored ? "viewfinder mirrored" : "viewfinder"} />
           {counting && <output className="camera-countdown" aria-label="Số giây còn lại">{remaining}</output>}
         </div> :
           <img className="viewfinder review" src={photos[count - 1]} alt="Ảnh vừa chọn" />}
-        {error && cameraOpen && <p role="alert">{error}</p>}
-        {cameraOpen && <div className="camera-settings">
+        {error && !uploadOnly && cameraOpen && <p role="alert">{error}</p>}
+        {!uploadOnly && cameraOpen && <div className="camera-settings">
           <label className="choices">
             <Timer size={17} />
             <span>Đếm ngược</span>
@@ -162,7 +187,7 @@ export default function Studio({ code, selection, initialPhotos, uploaderName, o
             <Camera size={17} /> Chụp liên tiếp
           </button>}
         </div>}
-        {cameraOpen && <div className="choices"><button className="primary" disabled={!ready && !counting} onClick={counting ? cancelCountdown : () => startCountdown(countdownSeconds, 1)}><Camera size={17}/> {counting ? "Dừng chụp" : retakeIndex === null ? "Chụp 1 ảnh" : `Chụp lại ảnh ${retakeIndex + 1}`}</button>
+        {!uploadOnly && cameraOpen && <div className="choices"><button className="primary" disabled={!ready && !counting} onClick={counting ? cancelCountdown : () => startCountdown(countdownSeconds, 1)}><Camera size={17}/> {counting ? "Dừng chụp" : retakeIndex === null ? "Chụp 1 ảnh" : `Chụp lại ảnh ${retakeIndex + 1}`}</button>
           <label className="upload"><Images size={17}/> Chọn ảnh từ máy<input type="file" disabled={counting} accept="image/jpeg,image/png,image/webp" multiple onChange={e => {
             const files = Array.from(e.target.files ?? []).slice(0, retakeIndex !== null ? 1 : count - photos.length);
             const added = files.map(file => URL.createObjectURL(file));

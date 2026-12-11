@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/features/auth/api";
 import { useAuthStore } from "@/stores/authStore";
-import { changeStatus, getEvent, statusLabels, updateEvent, type DashboardEvent, type EventStatus, type EventUpdate } from "./api";
+import { changeStatus, deleteEvent, getEvent, regenerateEventQr, statusLabels, updateEvent, type DashboardEvent, type EventStatus, type EventUpdate } from "./api";
 import EventInvitation from "./EventInvitation";
 import HostAlbum from "./HostAlbum";
 import { ConfirmAction } from "@/components/ui/workspace";
@@ -14,6 +14,7 @@ import EventSettingsForm from "./EventSettingsForm";
 
 export default function ManageEventPage() {
   const { eventId = "" } = useParams();
+  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const client = useQueryClient();
   const key = ["events", user?.id, "detail", eventId];
@@ -41,8 +42,25 @@ export default function ManageEventPage() {
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
+  const regenerateQr = useMutation({
+    mutationFn: () => regenerateEventQr(eventId),
+    onSuccess: async (updated) => {
+      await applyResponse(updated);
+      toast.success("Đã tạo lại mã QR mới.");
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+  const softDelete = useMutation({
+    mutationFn: () => deleteEvent(eventId),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["events", user?.id, "list"] });
+      toast.success("Đã xóa sự kiện khỏi danh sách.");
+      navigate("/dashboard", { replace: true });
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
   const event = query.data;
-  const busy = settings.isPending || lifecycle.isPending;
+  const busy = settings.isPending || lifecycle.isPending || regenerateQr.isPending || softDelete.isPending;
   const readOnly = event?.status === "archived" && user?.role !== "admin";
 
   return (
@@ -87,10 +105,18 @@ export default function ManageEventPage() {
                     </fieldset>
                   )}
                 </section>
-                <EventInvitation code={event.event_code} qrUrl={event.qr_code_url} />
+                <EventInvitation
+                  code={event.event_code}
+                  qrUrl={event.qr_code_url}
+                  regenerating={regenerateQr.isPending}
+                  onRegenerateQr={async () => { await regenerateQr.mutateAsync(); }}
+                />
                 <section className="space-y-3 rounded-3xl bg-white p-6"><h2 className="text-xl font-bold">Xóa mềm sự kiện</h2>
-                  <ConfirmAction label="Xóa sự kiện" description={`Xóa “${event.title}” khỏi danh sách sự kiện? Thao tác này khác với lưu trữ.`}
-                    onConfirm={() => toast.info("Xóa mềm đang chờ kết nối máy chủ. Sự kiện vẫn còn trong Dashboard.")} />
+                  <ConfirmAction
+                    label={softDelete.isPending ? "Đang xóa…" : "Xóa sự kiện"}
+                    description={`Xóa “${event.title}” khỏi danh sách sự kiện? Thao tác này khác với lưu trữ.`}
+                    onConfirm={async () => { await softDelete.mutateAsync(); }}
+                  />
                 </section>
               </aside>
             </div>

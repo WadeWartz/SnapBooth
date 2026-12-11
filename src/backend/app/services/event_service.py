@@ -25,6 +25,7 @@ from app.core.config import settings
 from app.core.security import create_jwt_token, hash_reset_token
 from app.models.event import Event
 from app.models.guest_session import GuestSession
+from app.models.photo import Photo
 from app.models.user import User
 from app.schemas.auth import GuestPrincipal
 from app.schemas.event import (
@@ -198,6 +199,36 @@ def is_event_accepting_guests(
     return True, None
 
 
+async def get_event_counts(
+    db: AsyncSession,
+    event_ids: list[uuid.UUID],
+) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, int]]:
+    """Return `(guest_counts, photo_counts)` keyed by `event_id` for non-deleted photos and guest sessions."""
+    if not event_ids:
+        return {}, {}
+
+    guest_rows = (
+        await db.execute(
+            select(GuestSession.event_id, func.count(GuestSession.id))
+            .where(GuestSession.event_id.in_(event_ids))
+            .group_by(GuestSession.event_id)
+        )
+    ).all()
+    photo_rows = (
+        await db.execute(
+            select(Photo.event_id, func.count(Photo.id))
+            .where(
+                Photo.event_id.in_(event_ids),
+                Photo.deleted_at.is_(None),
+            )
+            .group_by(Photo.event_id)
+        )
+    ).all()
+    guest_counts = {event_id: int(count or 0) for event_id, count in guest_rows}
+    photo_counts = {event_id: int(count or 0) for event_id, count in photo_rows}
+    return guest_counts, photo_counts
+
+
 def to_event_read(
     event: Event,
     guest_count: int = 0,
@@ -313,12 +344,35 @@ async def list_events(
     items_query = query.order_by(Event.created_at.desc()).offset(offset).limit(size)
     res = await db.execute(items_query)
     events = res.scalars().all()
+    guest_counts, photo_counts = await get_event_counts(db, [e.id for e in events])
 
     return EventListResponse(
-        items=[to_event_read(e) for e in events],
+        items=[
+            to_event_read(
+                e,
+                guest_count=guest_counts.get(e.id, 0),
+                photo_count=photo_counts.get(e.id, 0),
+            )
+            for e in events
+        ],
         total=total,
         page=page,
         size=size,
+    )
+
+
+async def get_event_read_for_host_or_admin(
+    db: AsyncSession,
+    event_id: uuid.UUID,
+    user: User,
+) -> EventRead:
+    """Fetch a non-deleted Event with live guest and photo counts."""
+    event = await get_event_for_host_or_admin(db, event_id, user)
+    guest_counts, photo_counts = await get_event_counts(db, [event.id])
+    return to_event_read(
+        event,
+        guest_count=guest_counts.get(event.id, 0),
+        photo_count=photo_counts.get(event.id, 0),
     )
 
 
@@ -402,7 +456,12 @@ async def update_event(
     await db.flush()
     await db.refresh(event)
 
-    return to_event_read(event)
+    guest_counts, photo_counts = await get_event_counts(db, [event.id])
+    return to_event_read(
+        event,
+        guest_count=guest_counts.get(event.id, 0),
+        photo_count=photo_counts.get(event.id, 0),
+    )
 
 
 async def update_event_status(
@@ -429,7 +488,12 @@ async def update_event_status(
     await db.flush()
     await db.refresh(event)
 
-    return to_event_read(event)
+    guest_counts, photo_counts = await get_event_counts(db, [event.id])
+    return to_event_read(
+        event,
+        guest_count=guest_counts.get(event.id, 0),
+        photo_count=photo_counts.get(event.id, 0),
+    )
 
 
 async def regenerate_event_qr(
@@ -444,7 +508,12 @@ async def regenerate_event_qr(
     await db.flush()
     await db.refresh(event)
 
-    return to_event_read(event)
+    guest_counts, photo_counts = await get_event_counts(db, [event.id])
+    return to_event_read(
+        event,
+        guest_count=guest_counts.get(event.id, 0),
+        photo_count=photo_counts.get(event.id, 0),
+    )
 
 
 async def soft_delete_event(

@@ -71,8 +71,13 @@ export default function DashboardPage() {
       <main className="mx-auto max-w-6xl px-5 py-10">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div><p className="text-[11px] font-extrabold uppercase tracking-widest text-brand">Khu vực chủ sự kiện</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight">Những cuộc vui của bạn</h1><p className="mt-2 text-sm text-plum/70">Tạo sự kiện, chia sẻ mã và quản lý album chung.</p></div>
-          <button ref={createButton} type="button" className={buttonVariants()} aria-expanded={creating}
-            onClick={() => { setCreated(undefined); setCreating(true); }}><Plus className="size-4" /> Tạo sự kiện mới</button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/dashboard/assets" className={buttonVariants({ variant: "outline" })}>
+              <Images className="size-4" /> Kho Sticker & Khung
+            </Link>
+            <button ref={createButton} type="button" className={buttonVariants()} aria-expanded={creating}
+              onClick={() => { setCreated(undefined); setCreating(true); }}><Plus className="size-4" /> Tạo sự kiện mới</button>
+          </div>
         </div>
 
         {creating && <CreateEventForm onCreated={handleCreated} onCancel={closeForm} />}

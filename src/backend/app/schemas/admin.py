@@ -122,3 +122,16 @@ class AdminLiveEventItem(BaseModel):
     end_time: Optional[datetime] = None
     host_id: uuid.UUID
     host_full_name: str
+
+
+class AdminEventItem(BaseModel):
+    id: uuid.UUID
+    title: str
+    event_code: str
+    status: Literal["draft", "active", "locked", "archived"]
+    host_id: uuid.UUID
+    host_full_name: str
+    host_email: str
+    photo_count: int = Field(ge=0)
+    guest_count: int = Field(ge=0)
+    created_at: datetime

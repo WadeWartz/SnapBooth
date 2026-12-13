@@ -1,7 +1,9 @@
+from unittest.mock import AsyncMock
+
 import pytest
 from httpx import AsyncClient
 
-from app.services import auth_service
+from app.services import auth_service, email_service
 
 
 @pytest.mark.asyncio
@@ -126,3 +128,49 @@ async def test_google_oauth_onboarding_and_account_linking(
         json={"id_token": "mock-mismatched-sub-token", "remember_me": False},
     )
     assert bad_sub_resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_password_reset_email_dispatches_via_brevo_http_api(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Verify Brevo HTTP API is used for password reset emails when configured."""
+    mock_send_brevo = AsyncMock()
+    monkeypatch.setattr(email_service, "_brevo_is_configured", lambda: True)
+    monkeypatch.setattr(email_service, "_smtp_is_configured", lambda: False)
+    monkeypatch.setattr(email_service, "_send_via_brevo", mock_send_brevo)
+
+    sent = await email_service.send_password_reset_email(
+        to_email="host@example.com",
+        full_name="Host User",
+        raw_token="raw-token-123",
+    )
+    assert sent is True
+    mock_send_brevo.assert_awaited_once()
+    to_email, to_name, subject, plain_body, html_body = mock_send_brevo.call_args.args
+    assert to_email == "host@example.com"
+    assert to_name == "Host User"
+    assert "SnapBooth" in subject
+    assert "/reset-password?token=raw-token-123" in plain_body
+    assert "/reset-password?token=raw-token-123" in html_body
+
+
+@pytest.mark.asyncio
+async def test_password_reset_email_brevo_failure_returns_false_safely(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Verify Brevo API errors return False without raising to keep forgot-password enumeration-safe."""
+    monkeypatch.setattr(email_service, "_brevo_is_configured", lambda: True)
+    monkeypatch.setattr(email_service, "_smtp_is_configured", lambda: False)
+    monkeypatch.setattr(
+        email_service,
+        "_send_via_brevo",
+        AsyncMock(side_effect=RuntimeError("Brevo API error 401: Unauthorized")),
+    )
+
+    sent = await email_service.send_password_reset_email(
+        to_email="host@example.com",
+        full_name="Host User",
+        raw_token="raw-token-456",
+    )
+    assert sent is False

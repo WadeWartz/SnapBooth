@@ -32,7 +32,7 @@ export default function EventAlbumPage() {
   </main>;
 
   const closed = closedMessage(event.data);
-  const photos = album.data ?? [];
+  const photos = (album.data ?? []).filter((photo) => photo.status === "approved");
   return <main className="min-h-screen bg-cream px-4 py-6 text-plum sm:px-8 sm:py-10">
     <div className="mx-auto max-w-7xl">
       <Link to={`/e/${encodeURIComponent(code)}`} className="inline-flex items-center gap-2 text-sm font-bold text-brand">

@@ -117,22 +117,30 @@ async def test_list_get_update_and_regenerate_qr_with_owner_isolation(
     headers_admin = {"Authorization": f"Bearer {admin_login.json()['data']['access_token']}"}
 
     # Host A creates 2 draft events and 1 active event
-    ev1 = (
+    mock_qr_upload = AsyncMock(
+        return_value={
+            "secure_url": "https://res.cloudinary.com/demo/image/upload/v1/snapbooth/qrcodes/qr_CRUD.png",
+            "public_id": "snapbooth/qrcodes/qr_CRUD",
+            "resource_type": "image",
+        }
+    )
+    with patch("app.services.cloudinary_service.upload_asset_image", new=mock_qr_upload):
+        ev1 = (
+            await async_client.post(
+                "/api/v1/events", headers=headers_a, json={"title": "A Draft 1", "status": "draft"}
+            )
+        ).json()["data"]
         await async_client.post(
-            "/api/v1/events", headers=headers_a, json={"title": "A Draft 1", "status": "draft"}
+            "/api/v1/events", headers=headers_a, json={"title": "A Draft 2", "status": "draft"}
         )
-    ).json()["data"]
-    await async_client.post(
-        "/api/v1/events", headers=headers_a, json={"title": "A Draft 2", "status": "draft"}
-    )
-    await async_client.post(
-        "/api/v1/events", headers=headers_a, json={"title": "A Active 1", "status": "active"}
-    )
+        await async_client.post(
+            "/api/v1/events", headers=headers_a, json={"title": "A Active 1", "status": "active"}
+        )
 
-    # Host B creates 1 event
-    await async_client.post(
-        "/api/v1/events", headers=headers_b, json={"title": "B Event 1", "status": "active"}
-    )
+        # Host B creates 1 event
+        await async_client.post(
+            "/api/v1/events", headers=headers_b, json={"title": "B Event 1", "status": "active"}
+        )
 
     # 1. Host A lists own events with pagination and status filter
     list_a = await async_client.get("/api/v1/events?page=1&size=2", headers=headers_a)

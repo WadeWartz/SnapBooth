@@ -4,6 +4,7 @@ Integration tests for Public Event Lookup and Frictionless Guest Session Onboard
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock
 
 import pytest
 from httpx import AsyncClient
@@ -32,8 +33,19 @@ async def _setup_host_token(client: AsyncClient, email: str = "guest-join-host@e
 async def test_public_lookup_and_guest_join_active_event(
     async_client: AsyncClient,
     db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ):
     """US4: Verify case-insensitive public lookup and GuestSession DB creation + Guest JWT issuance."""
+    monkeypatch.setattr(
+        "app.services.cloudinary_service.upload_asset_image",
+        AsyncMock(
+            return_value={
+                "secure_url": "https://res.cloudinary.com/demo/image/upload/v1/snapbooth/qrcodes/qr_JOIN.png",
+                "public_id": "snapbooth/qrcodes/qr_JOIN",
+                "resource_type": "image",
+            }
+        ),
+    )
     headers = await _setup_host_token(async_client)
 
     ev_resp = await async_client.post(
@@ -107,8 +119,21 @@ async def test_public_lookup_and_guest_join_active_event(
 
 
 @pytest.mark.asyncio
-async def test_guest_join_rejected_when_inactive_or_outside_schedule(async_client: AsyncClient):
+async def test_guest_join_rejected_when_inactive_or_outside_schedule(
+    async_client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
     """US4 & FR-014: Reject guest joins on draft, locked, archived, nonexistent, or out-of-schedule events."""
+    monkeypatch.setattr(
+        "app.services.cloudinary_service.upload_asset_image",
+        AsyncMock(
+            return_value={
+                "secure_url": "https://res.cloudinary.com/demo/image/upload/v1/snapbooth/qrcodes/qr_SCHED.png",
+                "public_id": "snapbooth/qrcodes/qr_SCHED",
+                "resource_type": "image",
+            }
+        ),
+    )
     headers = await _setup_host_token(async_client, "schedule-host@example.com")
 
     # 1. Nonexistent code -> 404

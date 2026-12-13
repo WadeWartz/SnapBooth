@@ -4,6 +4,8 @@ Verifies standardized response envelopes (`{"success", "data", "message"}`) and
 input validation rules (FR-001, FR-002, FR-015).
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from httpx import AsyncClient
 
@@ -97,11 +99,19 @@ async def test_event_creation_envelope_and_validation_errors(async_client: Async
     assert bad_schedule.json()["success"] is False
 
     # 4. Valid event creation -> 201 uniform envelope with expected schema keys
-    valid_resp = await async_client.post(
-        "/api/v1/events",
-        headers=headers,
-        json={"title": "Contract Wedding 2026"},
+    mock_qr_upload = AsyncMock(
+        return_value={
+            "secure_url": "https://res.cloudinary.com/demo/image/upload/v1/snapbooth/qrcodes/qr_CONTRACT.png",
+            "public_id": "snapbooth/qrcodes/qr_CONTRACT",
+            "resource_type": "image",
+        }
     )
+    with patch("app.services.cloudinary_service.upload_asset_image", new=mock_qr_upload):
+        valid_resp = await async_client.post(
+            "/api/v1/events",
+            headers=headers,
+            json={"title": "Contract Wedding 2026"},
+        )
     assert valid_resp.status_code == 201
     valid_body = valid_resp.json()
     assert set(valid_body.keys()) == {"success", "data", "message"}

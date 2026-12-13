@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 export default function LiveWall() {
   const { code = "" } = useParams();
   const album = useQuery({ queryKey: ["event-photos", code], queryFn: () => fetchEventPhotos(code), refetchInterval: 2000, refetchOnReconnect: true });
-  const photos = album.data ?? [];
+  const photos = (album.data ?? []).filter((photo) => photo.status === "approved");
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [notice, setNotice] = useState("");

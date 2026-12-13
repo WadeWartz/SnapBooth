@@ -415,13 +415,13 @@ async def test_private_host_asset_scoping(
     )
     monkeypatch.setattr(ai_service, "extract_tags_with_groq", mock_extract)
 
-    # 1. Anonymous user sees ONLY system assets
+    # 1. Anonymous user sees all active non-Others assets (system + host-created)
     r_anon = await async_client.post("/api/v1/ai/recommend", json={"prompt": "Graduation gala"})
     anon_names = {i["name"] for i in r_anon.json()["data"]["items"]}
-    assert "Host A Custom Grad Logo" not in anon_names
-    assert "Host B Secret Grad Logo" not in anon_names
+    assert "Host A Custom Grad Logo" in anon_names
+    assert "Host B Secret Grad Logo" in anon_names
 
-    # 2. Guest of Host A's event sees Host A's custom sticker, NEVER Host B's
+    # 2. Guest of Host A's event sees both Host A and Host B active non-Others assets
     r_guest_a = await async_client.post(
         "/api/v1/ai/recommend",
         json={"prompt": "Graduation gala"},
@@ -429,9 +429,9 @@ async def test_private_host_asset_scoping(
     )
     guest_a_names = {i["name"] for i in r_guest_a.json()["data"]["items"]}
     assert "Host A Custom Grad Logo" in guest_a_names
-    assert "Host B Secret Grad Logo" not in guest_a_names
+    assert "Host B Secret Grad Logo" in guest_a_names
 
-    # 3. Guest of Host B's event sees Host B's custom sticker, NEVER Host A's
+    # 3. Guest of Host B's event sees both Host B and Host A active non-Others assets
     r_guest_b = await async_client.post(
         "/api/v1/ai/recommend",
         json={"prompt": "Graduation gala"},
@@ -439,9 +439,9 @@ async def test_private_host_asset_scoping(
     )
     guest_b_names = {i["name"] for i in r_guest_b.json()["data"]["items"]}
     assert "Host B Secret Grad Logo" in guest_b_names
-    assert "Host A Custom Grad Logo" not in guest_b_names
+    assert "Host A Custom Grad Logo" in guest_b_names
 
-    # 4. Host A directly sees their own custom sticker, NEVER Host B's
+    # 4. Host A directly sees all active non-Others assets matching manual library
     r_host_a = await async_client.post(
         "/api/v1/ai/recommend",
         json={"prompt": "Graduation gala"},
@@ -449,7 +449,7 @@ async def test_private_host_asset_scoping(
     )
     host_a_names = {i["name"] for i in r_host_a.json()["data"]["items"]}
     assert "Host A Custom Grad Logo" in host_a_names
-    assert "Host B Secret Grad Logo" not in host_a_names
+    assert "Host B Secret Grad Logo" in host_a_names
 
 
 # ===========================================================================

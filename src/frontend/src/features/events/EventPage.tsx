@@ -64,12 +64,13 @@ function EventRoom({ event }: { event: PublicEvent }) {
     return () => clearTimeout(timer);
   }, [session, event.id, forget]);
   const [panel, setPanel] = useState<EventPanel>("room");
-  const { data: albumPhotos = [], isLoading: isLoadingPhotos, isError: albumError } = useQuery({
+  const { data: rawAlbumPhotos = [], isLoading: isLoadingPhotos, isError: albumError } = useQuery({
     queryKey: ["event-photos", code],
     queryFn: () => fetchEventPhotos(code),
     refetchInterval: 15000,
     refetchOnReconnect: true,
   });
+  const albumPhotos = rawAlbumPhotos.filter((photo) => photo.status === "approved");
 
   const handlePhotoSaved = (newPhoto: PhotoItem) => {
     if (session) useGuestStore.getState().rememberPhoto(event.id, session.token, newPhoto.id);

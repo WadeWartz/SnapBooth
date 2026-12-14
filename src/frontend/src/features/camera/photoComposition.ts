@@ -2,11 +2,40 @@ import type { LayoutOption } from "@/features/studio/api";
 
 export type PhotoFilter = "original" | "warm" | "monochrome";
 
-const FILTERS: Record<PhotoFilter, string> = {
-  original: "none",
-  warm: "sepia(0.28) saturate(1.18)",
-  monochrome: "grayscale(1)",
-};
+function applyCellFilter(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  filter: PhotoFilter,
+) {
+  if (filter === "original") return;
+  const rx = Math.max(0, Math.floor(x));
+  const ry = Math.max(0, Math.floor(y));
+  const rw = Math.min(context.canvas.width - rx, Math.ceil(width));
+  const rh = Math.min(context.canvas.height - ry, Math.ceil(height));
+  if (rw <= 0 || rh <= 0) return;
+
+  const imageData = context.getImageData(rx, ry, rw, rh);
+  const data = imageData.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    if (filter === "monochrome") {
+      const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+      data[i] = gray;
+      data[i + 1] = gray;
+      data[i + 2] = gray;
+    } else if (filter === "warm") {
+      data[i] = Math.min(255, Math.round(r * 1.12 + 14));
+      data[i + 1] = Math.min(255, Math.round(g * 1.03 + 4));
+      data[i + 2] = Math.max(0, Math.round(b * 0.84));
+    }
+  }
+  context.putImageData(imageData, rx, ry);
+}
 
 function loadImage(src: string, crossOrigin = false): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -75,10 +104,8 @@ export async function composePhoto(
     const row = Math.floor(index / layout.columns);
     const x = padding + column * (cellWidth + gap);
     const y = padding + row * (cellHeight + gap);
-    context.save();
-    context.filter = FILTERS[filter];
     drawCover(context, image, x, y, cellWidth, cellHeight);
-    context.restore();
+    applyCellFilter(context, x, y, cellWidth, cellHeight, filter);
   });
 
   if (frameUrl) {

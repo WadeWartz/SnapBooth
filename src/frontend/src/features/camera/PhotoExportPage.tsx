@@ -20,7 +20,7 @@ export default function PhotoExportPage() {
     queryFn: () => fetchEventPhotos(code),
     enabled: !statePhoto,
   });
-  const photo = statePhoto ?? album.data?.find((item) => item.id === photoId);
+  const photo = statePhoto ?? album.data?.find((item) => item.id === photoId && item.status === "approved");
 
   if (!photo && album.isPending) return <main className="grid min-h-screen place-items-center bg-cream">
     <p role="status">Đang tải ảnh…</p>

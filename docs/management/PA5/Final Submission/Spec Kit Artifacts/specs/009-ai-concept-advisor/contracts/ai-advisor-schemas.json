@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://snapbooth.local/schemas/ai-advisor-schemas.json",
+  "title": "SnapBooth AI Concept Advisor Schemas",
+  "description": "JSON Schema definitions for AI Concept Advisor requests, Groq extraction output, and recommendation responses.",
+  "$defs": {
+    "AssetType": {
+      "type": "string",
+      "enum": ["sticker", "frame", "filter", "background"]
+    },
+    "ConceptRecommendRequest": {
+      "type": "object",
+      "required": ["prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "asset_types": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/AssetType" }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        }
+      }
+    },
+    "ExtractedConceptTags": {
+      "type": "object",
+      "required": ["theme", "mood", "color"],
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "wedding",
+              "graduation",
+              "birthday",
+              "party",
+              "retro",
+              "tet",
+              "corporate",
+              "romantic",
+              "travel"
+            ]
+          }
+        },
+        "mood": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "fun",
+              "youth",
+              "vibrant",
+              "romantic",
+              "vintage",
+              "classic",
+              "elegant",
+              "cute",
+              "minimal",
+              "glam"
+            ]
+          }
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "bright",
+              "pastel",
+              "warm",
+              "gold",
+              "white",
+              "pink",
+              "blue",
+              "neon",
+              "monochrome"
+            ]
+          }
+        }
+      }
+    },
+    "ConceptRecommendResponse": {
+      "type": "object",
+      "required": ["prompt", "extracted_tags", "items", "total", "fallback_used"],
+      "properties": {
+        "prompt": { "type": "string" },
+        "extracted_tags": { "$ref": "#/$defs/ExtractedConceptTags" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "type",
+              "file_url",
+              "tags",
+              "is_system",
+              "is_active",
+              "created_at",
+              "match_score",
+              "matched_tags"
+            ],
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "type": { "$ref": "#/$defs/AssetType" },
+              "file_url": { "type": "string" },
+              "preview_url": { "type": ["string", "null"] },
+              "tags": { "$ref": "#/$defs/ExtractedConceptTags" },
+              "is_system": { "type": "boolean" },
+              "is_active": { "type": "boolean" },
+              "created_by": { "type": ["string", "null"], "format": "uuid" },
+              "created_at": { "type": "string", "format": "date-time" },
+              "match_score": { "type": "integer", "minimum": 0 },
+              "matched_tags": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "total": { "type": "integer", "minimum": 0 },
+        "fallback_used": { "type": "boolean" },
+        "fallback_reason": {
+          "type": ["string", "null"],
+          "enum": ["ai_timeout", "ai_error", "ai_unconfigured", "no_direct_match", null]
+        }
+      }
+    }
+  }
+}

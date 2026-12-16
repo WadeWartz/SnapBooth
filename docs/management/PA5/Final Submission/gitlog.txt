@@ -1,0 +1,54 @@
+﻿f29122118840fccce79e8e0168540fd774d452ac | 2026-12-16 | WadeWartz <phtung777@gmail.com> | style(studio): match AI Advisor action buttons with brand primary color
+f4b642af177a0d26784b8f196819dec7d1d49b44 | 2026-12-14 | WadeWartz <phtung777@gmail.com> | fix(album,camera): filter approved photos in EventPage/Export and fix quick-edit color filters
+af6cf5bd2efbcfd7257b6332210c68fe20faec97 | 2026-12-13 | WadeWartz <phtung777@gmail.com> | fix(wall,album,tests): filter approved photos on LiveWall/Album and refine pytest suite
+0bc64fb30c165735994a147c51dcc02991e3c733 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | feat(auth): support Brevo HTTP API for password reset emails
+2cfe55284009a00e887841772a3b148fcaba1b8f | 2026-12-11 | WadeWartz <phtung777@gmail.com> | feat(auth): send password reset emails via Gmail SMTP
+28f1277c9fc9ad7fb18f5c7959c2ea841c2da164 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | refactor(studio): remove frame selection from layout picker
+d107bc24a2e80879cf0657b5fdcadc84c418387d | 2026-12-11 | WadeWartz <phtung777@gmail.com> | refactor(events): remove duplicate Fabric.js studio entry button
+04ab8ff4c29ca632e96b2073b2f51af8f33bd795 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | fix(ai): score full asset catalog in frontend and increase Groq timeout
+f9102301eff99981963bdbfba959f21478f67849 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | fix(ai): recommend all active non-Others assets across all hosts matching manual library
+3e24a06aa2d503fe8df12e0a49acbfb2367cf7aa | 2026-12-11 | WadeWartz <phtung777@gmail.com> | fix(ai,studio): include admin-created assets in AI recommendations and fix multi-photo upload-to-edit
+47752b3108b83a94e1d37b55152379b83ee1c241 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | feat(studio): add 1x1/2x2/1x4 frame layout filter and fix AI recommendations for host and admin assets
+d130ab6450754ce398fefd7bdbd8acd178543c36 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | feat(assets): sync canonical AI themes, Others, mood, and color picker on upload
+c4f3465553abc61dba01177a7eb30e19b2dc6ca4 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | feat(admin): add /admin/assets management tab and Admin dashboard links
+e050e9d3744bf23fedacbdd0743508abafe7eb48 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | fix: studio upload, dashboard counts, QR PNG/regenerate, iOS download, admin moderation and events
+1c56e204bd213c5bca0bb159303d6937bc16fa40 | 2026-12-11 | WadeWartz <phtung777@gmail.com> | chore(deploy): add Vercel SPA rewrite, Render blueprint, and Neon/Supabase asyncpg SSL normalization
+7d77b80b6f4d79141d0e14bce9df0dee7de3442d | 2026-12-10 | WadeWartz <phtung777@gmail.com> | docs: update README.md and frontend SETUP.md to match final implementation
+a29a2f73a567163e2943d0d9bd5807f4749b4571 | 2026-12-10 | WadeWartz <phtung777@gmail.com> | feat(frontend): wire Google OAuth 2.0 sign-in on LoginPage
+22cd6c5be57e0c9795c8d664203afc333f66c363 | 2026-12-10 | WadeWartz <phtung777@gmail.com> | feat(frontend): wire AssetPicker AI advisor to POST /api/v1/ai/recommend
+f6ddf758856aacfad9895e4990cbda71c88e91c8 | 2026-12-10 | WadeWartz <phtung777@gmail.com> | feat(backend): add guest photo reporting and host event moderation APIs
+35d78b9002716490edeaccbe6b3a036e46e592c7 | 2026-12-10 | DuyPhan06 <pnduy2413@clc.fitus.edu.vn> | feat(ai): implement Backend AI Concept Advisor (UC09)
+bbe8ed3556dde1a75be782429635576d80da0ec6 | 2026-12-10 | tqminh06 <tranm4074@gmail.com> | Update SnapBooth frontend
+2b1fa73d6148c00b2ced60681a3d553b74fb34f1 | 2026-12-08 | WadeWartz <phtung777@gmail.com> | feat(frontend): wire token refresh, guest nickname, photo delete, studio upload, and event QR/delete APIs
+7a4d4cb7855f29a0159c56b870ce7efe27e491df | 2026-12-08 | kirahuhu <phamlamquyen1707@gmail.com> | feat(backend): implement feature 010 admin and moderation
+55624be88303f4084e91fdee04bfb5356c5046ab | 2026-12-08 | WadeWartz <phtung777@gmail.com> | feat(frontend): wire Feature 009 photo and bulk ZIP download APIs
+8749bbae0f881db2f9c56a3641264cb7569bad4c | 2026-12-08 | kirahuhu <phamlamquyen1707@gmail.com> | feat(backend): implement feature 009 sharing and bulk ZIP download
+5272f5c5c07f73fe21a18c627f302db755b2373b | 2026-12-04 | WadeWartz <phtung777@gmail.com> | fix(frontend): wire event creation, auth-aware header, and guest token photo uploads
+fb79bcab822f670b35f22419b5c9e8cba0289485 | 2026-12-04 | kirahuhu <phamlamquyen1707@gmail.com> | feat: implement 008  features
+329e68a2ad625897e3a01897be82123e296fa530 | 2026-12-04 | WadeWartz <phtung777@gmail.com> | fix(frontend): send terms_accepted on register and parse backend error message
+eb7d94698bbbe97694ccdb05835d0ff80a5a26d4 | 2026-12-03 | WadeWartz <phtung777@gmail.com> | Finalize PA4 report
+165a1eae7fae910d865db80efeb587ae23d272c0 | 2026-12-02 | WadeWartz <phtung777@gmail.com> | Update section C for PA4 report
+c028ae06bbbe5bcf3cb195da0211f8a8840cda40 | 2026-12-01 | WadeWartz <phtung777@gmail.com> | Upload PA4 report draft
+83fd60cd08412fd14eb721688b27c21b9d3ae140 | 2026-11-30 | minhhoang120 <nguyenminhhoang9634@gmail.com> | Implement layout selection and photo editor
+dabe7fd35d9083cdda37dba566228c0527b0be37 | 2026-11-27 | tqminh06 <tranm4074@gmail.com> | Implement Layout & Frame Selection UI (Feature5) and Fabric.js Canvas Photo Editor UI (Feature 6)
+c68c577dc92977223ca7713f18c12947763da807 | 2026-11-22 | WadeWartz <phtung777@gmail.com> | fix(backend): validate event state and UUIDs in photo upload API
+67f4788fe9d9e2d209cd4f25d7a028d075422bc8 | 2026-11-22 | WadeWartz <phtung777@gmail.com> | Update PA3 docs
+ac4aa86a7a9799f0a656cda17d0b3cb4120a648a | 2026-11-18 | minhhoang120 <nguyenminhhoang9634@gmail.com> | feat(backend): add camera capture API
+3f22c3c61692a449609e8b639dd93e5fb6c7110c | 2026-11-18 | tqminh06 <tranm4074@gmail.com> | demo functional group 3.4
+d5add5392954b90d958208ee8ac475c36ff4a290 | 2026-11-11 | WadeWartz <phtung777@gmail.com> | Update user manual for  README
+8fe3c2dafaf3f852169343c8c60658123a3a0a35 | 2026-11-11 | WadeWartz <phtung777@gmail.com> | Publish Photobooth Session & Event Management
+210268561eef73224e277db4bff5e9e905bb1f1c | 2026-11-10 | DuyPhan06 <pnduy2413@clc.fitus.edu.vn> | Implement 3.7. Sticker & Asset Management
+d95827c6ee3f68bd1dd7bb275f0ab2b3d7b565e2 | 2026-11-09 | WadeWartz <phtung777@gmail.com> | Minor constitution.md fix
+6a9de5c33b2b6cf6bbf7ee2b496c131f2c7b414e | 2026-11-09 | WadeWartz <phtung777@gmail.com> | Resolve .gitignore conflict
+206ec6e8e0b1e0e8fca059a6e5f8eb379ea9ebfc | 2026-11-08 | tqminh06 <tranm4074@gmail.com> | add landing, authentication, guest join and event dashboard page
+1bb732eadf0cb69a3636cc9459e2f754e778fe72 | 2026-11-07 | WadeWartz <phtung777@gmail.com> | fix(auth): harden OAuth validation, token revocation, guest session persistence, and migrations (SB-62)
+6e7013a662943dde0ac6f1e067258e98ab90ff07 | 2026-11-07 | WadeWartz <phtung777@gmail.com> | SB-62: implement backend account authentication and RBAC
+4e600699ce5fd741bfdd86a9de5126b0ca0d60cb | 2026-11-07 | DuyPhan06 <pnduy2413@clc.fitus.edu.vn> | Setting up the PostgreSQL database structure and backend environment
+8939718f91d0ce55e0f2353121709bfedca7ff7f | 2026-11-05 | WadeWartz <phtung777@gmail.com> | Completing PA2 report and weekly report
+77ba8b58f01395830327b45fe5a427bd4f274814 | 2026-11-03 | DuyPhan06 <pnduy2413@clc.fitus.edu.vn> | Update the .gitignore file to ignore environment files
+fd1c582336d6d6210883100284b6d40147e35c6b | 2026-11-02 | WadeWartz <phtung777@gmail.com> | Publish initial PA2 report and update constitution.md
+8407f6624086ac254f05b0e068a72667f98487ca | 2026-10-27 | WadeWartz <phtung777@gmail.com> | SpecKit constitution, gitignore config
+e4b1d1622842b0af9bc8861d5fbc6b500cfc1ec9 | 2026-10-23 | WadeWartz <phtung777@gmail.com> | Update PA1 report
+4e2bb004357801c1c4e7ce06622cf06126b98abe | 2026-10-22 | kirahuhu <phamlamquyen1707@gmail.com> | jira, md
+39ee1757fbab495e6eef6fad0de25e736c410900 | 2026-10-19 | WadeWartz <phtung777@gmail.com> | SpecKit config
+8709f346e0aade4bfc44ce519af8bbcd1988ede9 | 2026-10-19 | WadeWartz <phtung777@gmail.com> | Folder structure

@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SnapBoothDatabaseSettings",
+  "description": "JSON schema representing the pydantic-settings configuration contract for database connection and connection pooling in SnapBooth backend",
+  "type": "object",
+  "properties": {
+    "DATABASE_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "PostgreSQL database connection string. Accepts postgresql:// or postgresql+asyncpg:// scheme.",
+      "default": "postgresql+asyncpg://snapbooth_user:snapbooth_secret@localhost:5432/snapbooth_dev",
+      "examples": [
+        "postgresql+asyncpg://snapbooth_user:snapbooth_secret@localhost:5432/snapbooth_dev",
+        "postgresql+asyncpg://user:password@ep-xyz.us-east-1.aws.neon.tech/snapbooth?ssl=require"
+      ]
+    },
+    "DB_POOL_SIZE": {
+      "type": "integer",
+      "description": "The number of connections to keep persistently open inside the SQLAlchemy pool.",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 50
+    },
+    "DB_MAX_OVERFLOW": {
+      "type": "integer",
+      "description": "The maximum number of connections allowed to overflow beyond DB_POOL_SIZE during concurrency spikes.",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 50
+    },
+    "DB_POOL_TIMEOUT": {
+      "type": "integer",
+      "description": "Seconds to wait before raising a TimeoutError when getting a connection from the pool.",
+      "default": 30,
+      "minimum": 5,
+      "maximum": 120
+    },
+    "DB_POOL_RECYCLE": {
+      "type": "integer",
+      "description": "Seconds after which a connection is closed and re-opened to prevent stale connections from cloud load balancers.",
+      "default": 1800,
+      "minimum": 300,
+      "maximum": 7200
+    },
+    "DB_PREPARED_STATEMENT_CACHE_SIZE": {
+      "type": "integer",
+      "description": "Prepared statement cache size for asyncpg. Default 0 disables caching for safe operation behind PgBouncer/Neon/Supabase transaction poolers.",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "DB_ECHO": {
+      "type": "boolean",
+      "description": "If True, SQLAlchemy logs all generated SQL statements to stderr (recommended False in production).",
+      "default": false
+    }
+  },
+  "required": [
+    "DATABASE_URL"
+  ]
+}

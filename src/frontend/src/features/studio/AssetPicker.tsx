@@ -186,7 +186,7 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual,
     <div className="flex flex-wrap gap-2">{quickPrompts.map(prompt => <button type="button" key={prompt} disabled={conceptStatus === "loading"}
       onClick={() => setConcept(prompt)} className="rounded-full border px-3 py-1 text-xs">{prompt}</button>)}</div>
     {concept.trim().length < 3 && <small>Nhập ít nhất 3 ký tự hoặc chọn một chủ đề.</small>}
-    <button type="button" disabled={concept.trim().length < 3 || conceptStatus === "loading"} onClick={() => void getRecommendations()}>
+    <button type="button" className="primary mr-2" disabled={concept.trim().length < 3 || conceptStatus === "loading"} onClick={() => void getRecommendations()}>
       {conceptStatus === "loading" ? "Đang phân tích…" : "Gợi ý cho tôi"}
     </button>
     {suggestion && <div className="space-y-2">
@@ -210,7 +210,7 @@ export default function AssetPicker({ type, disabled, onPick, advisor, onManual,
           .map(asset => <button type="button" key={asset.id} disabled={disabled && asset.type !== "frame"} onClick={() => onPick(asset)}>
           <img alt="" src={asset.preview_url || asset.file_url}/><strong>{asset.name}</strong><small>{asset.type === "frame" ? (asset.tags?.layout ? `Frame · ${asset.tags.layout.replace("x", "×")}` : "Frame") : "Sticker"}</small></button>)}</div>
       </>}
-    </div>}<button type="button" onClick={onManual}>Quay lại chọn tay</button></section>}
+    </div>}<button type="button" className="primary" onClick={onManual}>Quay lại chọn tay</button></section>}
     {!advisor && <><label className="asset-search"><Search size={14}/><input aria-label="Tìm trong thư viện" placeholder={type === "frame" ? "Tìm kiếm khung…" : "Tìm kiếm sticker…"} value={query} onChange={e => setQuery(e.target.value)}/></label>
     {type === "frame" && (
       <div className="theme-chips" aria-label="Lọc kích thước khung">

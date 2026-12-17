@@ -735,33 +735,33 @@ This section defines the quality attributes and constraints that SnapBooth must 
 
 #### 1. Phạm Nguyễn Thanh Tùng (Project Manager / Full-Stack)
 
-![Spec Kit Training Evidence - Phạm Nguyễn Thanh Tùng](./images/speckit_Tung.png)
+![Spec Kit Training Evidence - Phạm Nguyễn Thanh Tùng](../../PA2/images/speckit_Tung.png)
 
 ---
 
 #### 2. Trần Quang Minh (Frontend Lead)
 
-![Spec Kit Training Evidence - Trần Quang Minh](./images/speckit_Minh.png)
+![Spec Kit Training Evidence - Trần Quang Minh](../../PA2/images/speckit_Minh.png)
 
 ---
 
 #### 3. Phạm Lâm Quyền (Backend Developer)
 
-![Spec Kit Training Evidence - Phạm Lâm Quyền](./images/speckit_Quyen.png)
+![Spec Kit Training Evidence - Phạm Lâm Quyền](../../PA2/images/speckit_Quyen.png)
 
 ---
 
 #### 4. Phan Ngọc Duy (Backend Lead & AI Specialist)
 
-![Spec Kit Training Evidence - Phan Ngọc Duy](./images/speckit_Duy.png)
+![Spec Kit Training Evidence - Phan Ngọc Duy](../../PA2/images/speckit_Duy.png)
 
 ---
 
 #### 5. Nguyễn Minh Hoàng (Full-Stack Developer)
 
-![Spec Kit Training Evidence - Nguyễn Minh Hoàng (Part 1)](./images/speckit_Hoang1.png)
+![Spec Kit Training Evidence - Nguyễn Minh Hoàng (Part 1)](../../PA2/images/speckit_Hoang1.png)
 
-![Spec Kit Training Evidence - Nguyễn Minh Hoàng (Part 2)](./images/speckit_Hoang2.png)
+![Spec Kit Training Evidence - Nguyễn Minh Hoàng (Part 2)](../../PA2/images/speckit_Hoang2.png)
 
 ---
 
@@ -775,19 +775,19 @@ All project activities for Sprint 2 (PA2)—encompassing project planning, visio
 
 #### 1.1. Jira Scrum Board (Sprint 2)
 
-![Jira Scrum Board - Sprint 2](./images/jira_board.png)
+![Jira Scrum Board - Sprint 2](../../PA2/images/jira_board.png)
 
 *Figure 6. SnapBooth Sprint 2 Active Scrum Board showing task distribution across To Do, In Progress, and Done.*
 
 #### 1.2. Jira Product Backlog - Sprint 2 Completed Tasks
 
-![Jira Product Backlog - Sprint 2 (Part 1)](./images/jira_backlog1.png)
+![Jira Product Backlog - Sprint 2 (Part 1)](../../PA2/images/jira_backlog1.png)
 
 *Figure 7. SnapBooth Sprint 2 Backlog showing completion of foundational documentation, vision drafting, and Spec Kit setup tasks.*
 
 #### 1.3. Jira Product Backlog - Sprint 2 Wrap-up & Sprint 3 Coding Kickoff
 
-![Jira Product Backlog - Sprint 2 (Part 2)](./images/jira_backlog2.png)
+![Jira Product Backlog - Sprint 2 (Part 2)](../../PA2/images/jira_backlog2.png)
 
 *Figure 8. SnapBooth Sprint 2 Backlog showing planning items, review milestones, and upcoming Sprint 3 kickoff tasks (SB-58 to SB-64).*
 
@@ -800,7 +800,7 @@ All project activities for Sprint 2 (PA2)—encompassing project planning, visio
 - **Usage:** AI was used to help set up specify structure and constitution.md
 
 
-![AI Usage - Repository Structure Analysis & Spec Kit Setup](./images/AI_Tung1.png)
+![AI Usage - Repository Structure Analysis & Spec Kit Setup](../../PA2/images/AI_Tung1.png)
 
 ---
 
@@ -808,6 +808,6 @@ All project activities for Sprint 2 (PA2)—encompassing project planning, visio
 - **User / Member:** Phạm Nguyễn Thanh Tùng (Project Manager)
 - **Usage:** AI was used to help mass update and modify tasks
 
-![AI Usage - Updating Scrum Standup Reports](./images/AI_tung2.png)
+![AI Usage - Updating Scrum Standup Reports](../../PA2/images/AI_tung2.png)
 ---
 

@@ -672,17 +672,17 @@ All Sprint 4 activities (`23 Nov – 5 Dec`, 27 work items) were tracked on Atla
 
 #### 1.1. Jira Scrum Board (Sprint 4)
 
-![Jira Scrum Board - Sprint 4](./images/jira_board.png)
+![Jira Scrum Board - Sprint 4](../../PA4/images/jira_board.png)
 
 *Figure 1. SnapBooth Sprint 4 Active Scrum Board showing all 27 work items completed.*
 
 #### 1.2. Jira Product Backlog — Sprint 4 Progress, Assignees & Due Dates
 
-![Jira Backlog - Sprint 4 (Part 1)](./images/jira_log1.png)
+![Jira Backlog - Sprint 4 (Part 1)](../../PA4/images/jira_log1.png)
 
 *Figure 2. Sprint 4 Backlog (`23 Nov – 5 Dec`) showing task keys, assignees, Done status, and due dates.*
 
-![Jira Backlog - Sprint 4 (Part 2)](./images/jira_log2.png)
+![Jira Backlog - Sprint 4 (Part 2)](../../PA4/images/jira_log2.png)
 
 *Figure 3. Sprint 4 Backlog showing Feature 5 & 6 implementation tasks, demo video, and PA4-F deliverables.*
 
@@ -695,5 +695,5 @@ During Sprint 4, AI tools were used to assist with PA4 requirements analysis, Us
 - **Tool:** Antigravity
 - **Usage:** Analyzed `PA4-2026.pdf` deliverables, checked consistency between architecture diagrams (`C4 Level 1–3`, `Deployment Diagram`), Use-Case Specifications (`UC01`–`UC12`), and actual source code on `main`, and assisted with Sprint 4 Jira task breakdown and report formatting.
 
-![AI Usage - PA4 Requirements & Report Assistance](./images/Tung_AI.png)
+![AI Usage - PA4 Requirements & Report Assistance](../../PA4/images/Tung_AI.png)
 

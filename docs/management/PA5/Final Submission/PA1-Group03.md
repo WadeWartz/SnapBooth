@@ -141,37 +141,37 @@ To thoroughly understand the existing market solutions, user interface patterns,
 
 * **Screen 1: Landing Page & Primary Call-to-Action**
  
-  ![PhotoXinhh Landing Page](./images/photoxinh_landingpage.png)
+  ![PhotoXinhh Landing Page](../../PA1/images/photoxinh_landingpage.png)
  
   * **Caption:** The landing screen introduces the core value proposition of an automated, free browser-based photobooth. A prominent "Bắt đầu chụp ảnh ngay" (Start Camera Now) button provides immediate access to the studio without any registration wall.
 
 * **Screen 2: Browser Camera Permission Prompt**
  
-  ![PhotoXinhh Camera Permission](./images/photoxinh_camerapermission.png)
+  ![PhotoXinhh Camera Permission](../../PA1/images/photoxinh_camerapermission.png)
  
   * **Caption:** Upon launching the camera studio, the browser triggers the standard HTML5 `getUserMedia` permission dialog, requesting access to the device's webcam/camera while displaying an initialization status.
 
 * **Screen 3: Layout Selection & Camera Error State (Aspect Ratio Configuration)**
   
-  ![PhotoXinhh Layout Selector](./images/photoxinh_error.png)
+  ![PhotoXinhh Layout Selector](../../PA1/images/photoxinh_error.png)
   
   * **Caption:** Users can select their desired photo arrangement from a dropdown menu (1x4 strip, 2x2 grid, 2x3 grid, or Polaroid format). If camera access fails, an error message with a retry prompt is shown while retaining optional manual photo upload placeholders on the right side.
 
 * **Screen 4: Live Camera Studio & Studio Controls**
   
-  ![PhotoXinhh Camera Studio](./images/photoxinh_livecamcontrol.png)
+  ![PhotoXinhh Camera Studio](../../PA1/images/photoxinh_livecamcontrol.png)
  
   * **Caption:** This screen shows the live camera preview with core photobooth controls, including countdown duration selection (3s), flash toggle, mirror mode switch, auto/manual capture modes, and real-time color filter presets.
 
 * **Screen 5: Burst Capture Progress & Retake Mechanism**
   
-  ![PhotoXinhh Burst Capture Progress](./images/photoxinh_burst.png)
+  ![PhotoXinhh Burst Capture Progress](../../PA1/images/photoxinh_burst.png)
   
   * **Caption:** As the burst capture runs, captured photos are progressively rendered into the right-side layout preview. Each individual shot includes a delete/retake button, allowing users to recapture unsatisfactory frames before proceeding to decoration.
 
 * **Screen 6: Frame Customization, Strip Preview & Export**
   
-  ![PhotoXinhh Frame Selection and Download](./images/photoxinh_frame.png)
+  ![PhotoXinhh Frame Selection and Download](../../PA1/images/photoxinh_frame.png)
   
   * **Caption:** After all shots are completed, the composite photo strip is rendered on the left canvas, and users can browse a thematic frame library (categorized by tags and search bar) to apply custom borders. A "Tải ảnh" (Download Photo) button allows users to export the final high-resolution strip directly to their local storage.
 
@@ -183,43 +183,43 @@ To thoroughly understand the existing market solutions, user interface patterns,
 
 * **Screen 1: Landing Page & Value Proposition**
   
-  ![Kululu Landing Page](./images/Kululu_landingpage.png)
+  ![Kululu Landing Page](../../PA1/images/Kululu_landingpage.png)
   
   * **Caption:** The landing page presents the platform's core premise: collecting guest photos into a digital album and live slideshow with zero app installation barriers. It provides direct "Create Your Event" and "Get Started" buttons to guide event organizers into the setup wizard.
 
 * **Screen 2: Host Authentication & Account Access**
   
-  ![Kululu Authentication](./images/Kululu_authentication.png)
+  ![Kululu Authentication](../../PA1/images/Kululu_authentication.png)
   
   * **Caption:** This screen shows the Host sign-in portal supporting traditional email/password credentials alongside one-click Google OAuth authentication, securing host events and administrative permissions.
 
 * **Screen 3: Event Category & Context Selection**
   
-  ![Kululu Event Categorization](./images/Kululu_category.png)
+  ![Kululu Event Categorization](../../PA1/images/Kululu_category.png)
   
   * **Caption:** During initial event onboarding, hosts specify the occasion type (Wedding, Party, Conference, Birthday, or Other). This configuration tailors the event theme and session settings to the specific gathering.
 
 * **Screen 4: Event Setup Wizard & QR Code Display**
   
-  ![Kululu QR Code Setup](./images/Kululu_QRsetup.png)
+  ![Kululu QR Code Setup](../../PA1/images/Kululu_QRsetup.png)
   
   * **Caption:** Once the event space is initialized, the system automatically generates an event-specific QR code on the desktop interface, prompting the host to scan or distribute it to test photo contributions.
 
 * **Screen 5: Guest Mobile Capture & Upload Interface**
   
-  ![Kululu Guest Mobile Interface](./images/Kululu_guest.png)
+  ![Kululu Guest Mobile Interface](../../PA1/images/Kululu_guest.png)
   
   * **Caption:** This mobile browser interface represents the attendee view immediately after scanning the event QR code. Without requiring any registration, guests see the event title and tap a prominent "+ Add to album" button to upload or capture photos directly from their smartphone.
 
 * **Screen 6: Photo Submission Confirmation & Success Feedback**
 
-  ![Kululu Upload Success](./images/Kululu_submission.png)
+  ![Kululu Upload Success](../../PA1/images/Kululu_submission.png)
   
   * **Caption:** After an attendee submits a snapshot, a visual confirmation screen ("Good Job!") provides instant feedback and previews how the new image appears on the event's central photo stream.
 
 * **Screen 7: Host Management Dashboard & Live Photo Wall**
 
-  ![Kululu Host Dashboard and Photo Wall](./images/Kululu_dashboard.png)
+  ![Kululu Host Dashboard and Photo Wall](../../PA1/images/Kululu_dashboard.png)
 
   * **Caption:** The host dashboard provides centralized control over the digital album link, printable QR code download, event settings, and the live "Photo Wall" designed for venue projectors and smart displays.
 
@@ -600,9 +600,9 @@ The following screenshots provide evidence of our Jira Scrum Board and backlog, 
 
 #### 3.2. Backlog - Tasks SB-1 to SB-10
 
-![Jira Backlog - Tasks 1](./images/jira-backlog-1.png)
+![Jira Backlog - Tasks 1](../../PA1/images/jira-backlog-1.png)
 
-![Jira Backlog - Tasks 2](./images/jira-backlog-2.png)
+![Jira Backlog - Tasks 2](../../PA1/images/jira-backlog-2.png)
 
 *Figure 2. Jira backlog showing the tasks from SB-1 to SB-10.*
 
@@ -634,20 +634,20 @@ Each team member is required to register for a free educational account on an AI
 
 #### 5.1. Hoang
 
-![Hoang's AI Coding Account](./images/hoang_minhchung.png)
+![Hoang's AI Coding Account](../../PA1/images/hoang_minhchung.png)
 
 #### 5.2. Tung
 
-![Tung's AI Coding Account](./images/tung_minhchung.png)
+![Tung's AI Coding Account](../../PA1/images/tung_minhchung.png)
 
 #### 5.3. Quyen
 
-![Quyen's AI Coding Account](./images/quyen_minhchung.png)
+![Quyen's AI Coding Account](../../PA1/images/quyen_minhchung.png)
 
 #### 5.4. Duy
 
-![Duy's AI Coding Account](./images/duy_minhchung.png)
+![Duy's AI Coding Account](../../PA1/images/duy_minhchung.png)
 
 #### 5.5. Minh
 
-![Minh's AI Coding Account](./images/minh_minhchung.png)
+![Minh's AI Coding Account](../../PA1/images/minh_minhchung.png)

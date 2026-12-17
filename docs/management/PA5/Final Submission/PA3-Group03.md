@@ -1372,17 +1372,17 @@ All Sprint 3 project activities—including the revised Project Plan & Vision Do
 
 #### 1.1. Jira Scrum Board (Sprint 3)
 
-![Jira Scrum Board - Sprint 3](./PA3_Doc/jira_board.png)
+![Jira Scrum Board - Sprint 3](../../PA3/images/Jira_board.png)
 
 *Figure 1. SnapBooth Sprint 3 Active Scrum Board showing task distribution across To Do, In Progress, and Done.*
 
 #### 1.2. Jira Product Backlog — Sprint 3 Progress & Task Assignments
 
-![Jira Product Backlog - Sprint 3 (Part 1)](./PA3_Doc/jira_backlog_1.png)
+![Jira Product Backlog - Sprint 3 (Part 1)](../../PA3/images/Jira_backlog_1.png)
 
 *Figure 2. SnapBooth Sprint 3 Backlog showing foundational coding, revised plan/vision, and Use-Case specification tasks.*
 
-![Jira Product Backlog - Sprint 3 (Part 2)](./PA3_Doc/jira_backlog_2.png)
+![Jira Product Backlog - Sprint 3 (Part 2)](../../PA3/images/Jira_backlog_2.png)
 
 *Figure 3. SnapBooth Sprint 3 Backlog showing UI prototype tasks, QA verification, demo video, and sprint ceremony items.*
 
